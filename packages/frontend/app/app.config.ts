@@ -3,7 +3,6 @@ import { provideRouter } from "@angular/router";
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import { FormsModule } from "@angular/forms";
 import { CommonModule } from "@angular/common";
-import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 
 import { routes } from "./app.routes";
 import { AppComponent } from "./app.component";
@@ -23,6 +22,5 @@ export const appConfig: ApplicationConfig = {
     LoginComponent,
     RegisterComponent,
     NavigationComponent,
-    provideAnimationsAsync(), provideAnimationsAsync(),
   ],
 };

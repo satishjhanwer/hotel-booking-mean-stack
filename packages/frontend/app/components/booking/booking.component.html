@@ -60,7 +60,7 @@
           <!-- Check-In Date -->
           <div class="mb-4">
             <label for="checkInDate" class="block text-sm font-bold mb-2">Check In Date</label>
-            <input type="date" formControlName="checkInDate" class="border border-gray-300 p-2 w-full rounded"
+            <input type="date" formControlName="checkInDate" [min]="today" class="border border-gray-300 p-2 w-full rounded"
               required />
             <div
               *ngIf="paymentForm.get('checkInDate')?.invalid && (paymentForm.get('checkInDate')?.touched || paymentForm.get('checkInDate')?.dirty)"
@@ -72,7 +72,7 @@
           <!-- Check-Out Date -->
           <div class="mb-4">
             <label for="checkOutDate" class="block text-sm font-bold mb-2">Check Out Date</label>
-            <input type="date" formControlName="checkOutDate" class="border border-gray-300 p-2 w-full rounded"
+            <input type="date" formControlName="checkOutDate" [min]="paymentForm.value.checkInDate || today" class="border border-gray-300 p-2 w-full rounded"
               required />
             <div
               *ngIf="paymentForm.get('checkOutDate')?.invalid && (paymentForm.get('checkOutDate')?.touched || paymentForm.get('checkOutDate')?.dirty)"
@@ -81,14 +81,16 @@
                 class="text-red-500 font-semibold">Check-out date
                 is required.</small>
             </div>
+            <small *ngIf="paymentForm.errors?.['dates'] as message" role="alert"
+              class="text-red-500 font-semibold">{{ message }}</small>
           </div>
           <!-- Room Type -->
           <div class="mb-4">
             <label for="roomType" class="block text-sm font-bold mb-2">Room Preference</label>
             <select formControlName="roomType" class="form-select" required>
               <option value="">- - Make Selection - -</option>
-              <option *ngFor="let option of options" [ngValue]="option">
-                {{ option.name }} - {{ option.type }}
+              <option *ngFor="let room of roomTypes" [ngValue]="room.type">
+                {{ room.type }} - {{ room.price | currency }} per night
               </option>
             </select>
             <div
@@ -100,7 +102,7 @@
           </div>
           <!-- Credit Card Info -->
           <div class="mb-4">
-            <label for="creditCardName" class="block text-sm font-bold mb-2">Credit Card #</label>
+            <label for="creditCardName" class="block text-sm font-bold mb-2">Name on Card</label>
             <input type="text" formControlName="creditCardName" class="border border-gray-300 p-2 w-full rounded"
               required />
             <div
@@ -187,14 +189,17 @@
           <strong>Check Out Date:</strong> {{ booking?.checkOutDate }}
         </div>
         <div>
-          <strong>Total Payment:</strong> {{ hotel?.rate | currency }}
+          <strong>Room:</strong> {{ booking?.roomType }}, {{ nights }} night(s)
+        </div>
+        <div>
+          <strong>Total Payment:</strong> {{ total | currency }}
         </div>
         <div>
           <strong>Credit Card:</strong> **** **** **** {{ booking?.creditCard?.slice(-4) }}
         </div>
       </div>
       <div class="mt-6 text-center">
-        <button class="btn btn-primary mr-2" (click)="bookHotel()">Confirm</button>
+        <button class="btn btn-primary mr-2" [disabled]="submitting" (click)="bookHotel()">Confirm</button>
         <button class="btn btn-secondary mr-2" (click)="confirmBooking = false">Revise</button>
         <button class="btn btn-secondary" (click)="backToSearch()">Cancel</button>
       </div>

@@ -9,7 +9,6 @@ const router = Router();
 const registerSchema = Joi.object({
   lastName: Joi.string().required(),
   firstName: Joi.string().required(),
-  isAdmin: Joi.boolean().default(false),
   email: Joi.string().email().required(),
   password: Joi.string().min(6).required(),
 });
@@ -25,12 +24,12 @@ router.post("/register", rateLimiterMiddleware(registerLimiter), async (req: Req
     return next(error);
   }
   try {
-    const { email, password, firstName, lastName, isAdmin = false } = req.body;
+    const { email, password, firstName, lastName } = req.body;
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return next("Email already exists");
     }
-    const user = new User({ email, firstName, lastName, isAdmin });
+    const user = new User({ email, firstName, lastName });
     user.password = user.generateHash(password);
     await user.save();
     res.status(201).json({ message: "User registered successfully" });

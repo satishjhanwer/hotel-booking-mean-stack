@@ -4,16 +4,16 @@ A full-stack hotel booking app with an Angular client and an Express API backed 
 
 ## Stack
 
-- Angular 22.2, Angular Material 22.2, and Tailwind CSS 4.3
+- Angular 22.3, Angular Material 22.3, and Tailwind CSS 4.3
 - TypeScript 6.0
-- Node.js 22.22.3+, 24.15.0+, or 26+ (required by the Angular 22 toolchain)
-- Express 5.3 and Mongoose 9.11
+- Node.js 24.15.0+ or 26+
+- Express 5.3 and Mongoose 9.13
 - MongoDB 8
-- Yarn 4.18.1 workspaces
+- Yarn 4.19.0 workspaces
 
 ## Prerequisites
 
-Install a supported Node.js version, Yarn 4.18.1, and a running MongoDB instance.
+Install a supported Node.js version, Yarn 4.19.0, and a running MongoDB instance.
 
 ## Setup
 
@@ -25,7 +25,7 @@ Install a supported Node.js version, Yarn 4.18.1, and a running MongoDB instance
    yarn install
    ```
 
-2. Configure `packages/backend/.env` with your local MongoDB connection string and a private JWT secret:
+2. Copy `packages/backend/.env.sample` to `packages/backend/.env` and set your local MongoDB connection string and a private JWT secret:
 
    ```env
    DB_URI=mongodb://127.0.0.1:27017/hotel_booking
@@ -58,8 +58,10 @@ Run these from the repository root:
 | `yarn seed` | Add sample hotels and local accounts to MongoDB |
 | `yarn workspace backend dev` | Start only the backend in development mode |
 | `yarn workspace backend build` | Compile the backend TypeScript |
+| `yarn workspace backend test` | Run the backend tests (no database needed) |
 | `yarn workspace frontend start` | Start only the Angular development server |
 | `yarn workspace frontend build` | Build the Angular frontend |
+| `yarn workspace frontend test --watch=false --browsers=ChromeHeadless` | Run the frontend tests once |
 
 ## Project layout
 

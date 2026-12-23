@@ -61,6 +61,7 @@ hotelSchema.methods.addReview = async function (userId: mongoose.Types.ObjectId,
 hotelSchema.methods.checkAvailability = async function (checkInDate: Date, checkOutDate: Date): Promise<boolean> {
   const bookings = await Booking.find({
     hotel: this._id,
+    status: { $ne: "cancelled" },
     checkInDate: { $lt: checkOutDate },
     checkOutDate: { $gt: checkInDate },
   });

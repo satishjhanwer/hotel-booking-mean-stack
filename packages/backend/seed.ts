@@ -1,6 +1,7 @@
 import { config } from "dotenv";
 import mongoose from "mongoose";
 import { fileURLToPath } from "node:url";
+import Booking from "./models/Booking";
 import Hotel from "./models/Hotel";
 import User from "./models/User";
 
@@ -63,6 +64,47 @@ const hotels = [
     ],
     reviews: [],
   },
+  // One room, booked out by the second guest: use it to test availability
+  {
+    name: "Clifftop Cottage",
+    address: "1 Ocean Drive",
+    zip: "93940",
+    city: "Monterey",
+    state: "California",
+    rate: 310,
+    roomCount: 1,
+    roomTypes: [{ type: "Entire Cottage", price: 310 }],
+    reviews: [],
+  },
+  // No room types, like hotels created from the admin page
+  {
+    name: "Old Town Guesthouse",
+    address: "77 Market Lane",
+    zip: "02108",
+    city: "Boston",
+    state: "Massachusetts",
+    rate: 99,
+    roomCount: 6,
+    roomTypes: [],
+    reviews: [],
+  },
+];
+
+// Midnight UTC, the same value the booking form's date fields produce
+const daysFromToday = (days: number) => {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date;
+};
+
+// Fixed ids let every run reset these bookings, so their dates stay relative to today
+const bookings = [
+  { _id: "5eed00000000000000000001", guest: 0, hotel: "Harborview Hotel", roomType: "Queen", from: 10, to: 13, status: "pending", paymentStatus: "pending" },
+  { _id: "5eed00000000000000000002", guest: 0, hotel: "Central Park Inn", roomType: "Suite", from: 20, to: 22, status: "confirmed", paymentStatus: "paid" },
+  { _id: "5eed00000000000000000003", guest: 0, hotel: "Lakeside Lodge", roomType: "Queen", from: -14, to: -10, status: "confirmed", paymentStatus: "paid" },
+  { _id: "5eed00000000000000000004", guest: 0, hotel: "Desert Bloom Resort", roomType: "King", from: 5, to: 7, status: "cancelled", paymentStatus: "pending" },
+  { _id: "5eed00000000000000000005", guest: 1, hotel: "Clifftop Cottage", roomType: "Entire Cottage", from: 30, to: 35, status: "confirmed", paymentStatus: "paid" },
 ];
 
 async function seedUser(
@@ -107,20 +149,37 @@ async function seed() {
     "Admin",
     true,
   );
-  const guestInserted = await seedUser(
+  const guestEmails = [
     process.env.SEED_GUEST_EMAIL ?? "guest@hotelbooking.com",
-    process.env.SEED_GUEST_PASSWORD ?? "Guest123!",
-    "Demo",
-    "Guest",
-    false,
-  );
+    "guest2@hotelbooking.com",
+  ];
+  const guestPassword = process.env.SEED_GUEST_PASSWORD ?? "Guest123!";
+  const guestInserted = await seedUser(guestEmails[0], guestPassword, "Demo", "Guest", false);
+  const secondGuestInserted = await seedUser(guestEmails[1], guestPassword, "Second", "Guest", false);
+
+  for (const { _id, guest, hotel, from, to, ...booking } of bookings) {
+    const { city } = hotels.find(({ name }) => name === hotel)!;
+    await Booking.replaceOne(
+      { _id },
+      {
+        ...booking,
+        user: (await User.findOne({ email: guestEmails[guest] }))!._id,
+        hotel: (await Hotel.findOne({ name: hotel, city }))!._id,
+        checkInDate: daysFromToday(from),
+        checkOutDate: daysFromToday(to),
+      },
+      { upsert: true, runValidators: true },
+    );
+  }
 
   console.log(
     "Seed complete: " +
       insertedHotels +
       " hotel(s), " +
-      (Number(adminInserted) + Number(guestInserted)) +
-      " user(s) added. Existing seed records were left unchanged.",
+      (Number(adminInserted) + Number(guestInserted) + Number(secondGuestInserted)) +
+      " user(s) added. Existing hotels and users were left unchanged. " +
+      bookings.length +
+      " sample bookings were reset.",
   );
   console.log(
     "Local admin: admin@hotelbooking.com / HotelAdmin123! (override with SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD)",
@@ -128,6 +187,7 @@ async function seed() {
   console.log(
     "Local guest: guest@hotelbooking.com / Guest123! (override with SEED_GUEST_EMAIL and SEED_GUEST_PASSWORD)",
   );
+  console.log("Second guest: guest2@hotelbooking.com, same password as the local guest");
 }
 
 seed()

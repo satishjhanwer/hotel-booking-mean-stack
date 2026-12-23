@@ -1,11 +1,12 @@
 import { Router, Request, Response, NextFunction } from "express";
 import Booking from "../models/Booking";
+import authMiddleware from "../middleware/authMiddleware";
 
 const router = Router();
 
-router.post("/simulate", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/simulate", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { bookingId, paymentDetails } = req.body;
+    const { bookingId } = req.body;
 
     // Simulate payment processing logic
     const isPaymentSuccessful = Math.random() > 0.2; // 80% success rate for simulation
@@ -15,12 +16,13 @@ router.post("/simulate", async (req: Request, res: Response, next: NextFunction)
     }
 
     // If payment is successful, update booking status to 'confirmed'
-    const booking = await Booking.findById(bookingId);
+    const booking = await Booking.findOne({ _id: String(bookingId), user: req.user.id, status: { $ne: "cancelled" } });
     if (!booking) {
       return res.status(404).json({ message: "Booking not found." });
     }
 
     booking.status = "confirmed"; // Update booking status
+    booking.paymentStatus = "paid";
     await booking.save();
 
     return res.status(200).json({ message: "Payment successful and booking confirmed!" });
@@ -29,21 +31,19 @@ router.post("/simulate", async (req: Request, res: Response, next: NextFunction)
   }
 });
 
-router.post("/:bookingId/payment", (req: Request, res: Response, next: NextFunction) => {
-  const bookingId = req.params.bookingId;
-  const { paymentMethod, amount } = req.body;
-
-  // Simulate payment success or failure
-  const paymentSuccess = true; // For simulation purposes
-
-  if (paymentSuccess) {
-    // Update the booking status to 'confirmed'
-    Booking.findByIdAndUpdate(bookingId, { status: "confirmed" }, (err: any, booking: any) => {
-      if (err) return next(err);
-      res.status(200).json({ message: "Payment successful and booking confirmed", booking });
-    });
-  } else {
-    next("Payment failed");
+// Simulated payment that always succeeds
+router.post("/:bookingId/payment", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const booking = await Booking.findOneAndUpdate(
+      { _id: req.params.bookingId, user: req.user.id, status: { $ne: "cancelled" } },
+      { status: "confirmed", paymentStatus: "paid" },
+      { new: true }
+    );
+    if (!booking) return next(new Error("Booking not found"));
+    res.status(200).json({ message: "Payment successful and booking confirmed", booking });
+  } catch (error) {
+    next(error);
   }
 });
+
 export default router;

@@ -1,11 +1,6 @@
 import mongoose, { Document, Schema } from "mongoose";
 
 interface IBooking extends Document {
-  creditCardName: string;
-  creditCard: string;
-  securityCode: number;
-  month: number;
-  year: number;
   roomType: string;
   checkInDate: Date;
   checkOutDate: Date;
@@ -16,11 +11,6 @@ interface IBooking extends Document {
 }
 
 const bookingSchema: Schema = new Schema<IBooking>({
-  creditCardName: { type: String, required: true },
-  creditCard: { type: String, required: true },
-  securityCode: { type: Number, required: true },
-  month: { type: Number, required: true },
-  year: { type: Number, required: true },
   roomType: { type: String, required: true },
   checkInDate: { type: Date, required: true },
   checkOutDate: { type: Date, required: true },

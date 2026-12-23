@@ -1,8 +1,9 @@
-import { Component, OnInit } from "@angular/core";
+import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { HotelService } from "../../services/hotel.service";
 import { BookingService } from "../../services/booking.service";
+import { SnackbarService } from "../../services/snackbar.service";
 import { RouterModule } from "@angular/router";
 
 @Component({
@@ -16,7 +17,12 @@ export class ProfileComponent implements OnInit {
   hotels: any[] = [];
   bookings: any[] = [];
 
-  constructor(private hotelService: HotelService, private bookingService: BookingService) {}
+  constructor(
+    private hotelService: HotelService,
+    private bookingService: BookingService,
+    private snackbar: SnackbarService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.getHotels();
@@ -24,18 +30,39 @@ export class ProfileComponent implements OnInit {
   }
 
   searchHotels(): void {
-    const searchTerm = this.term.value || "";
+    const searchTerm = this.term.value?.trim();
+    if (!searchTerm) {
+      this.getHotels();
+      return;
+    }
     this.hotelService.searchHotels(searchTerm, 1, 10).subscribe(hotels => {
       this.hotels = hotels;
+      this.cdr.detectChanges();
     });
   }
 
   getHotels(): void {
-    this.hotelService.getHotels().subscribe(hotels => (this.hotels = hotels));
+    this.hotelService.getHotels().subscribe(hotels => {
+      this.hotels = hotels;
+      this.cdr.detectChanges();
+    });
   }
 
   getBookings(): void {
-    this.bookingService.getAllBookings().subscribe(bookings => (this.bookings = bookings));
+    this.bookingService.getAllBookings().subscribe(bookings => {
+      this.bookings = bookings;
+      this.cdr.detectChanges();
+    });
+  }
+
+  payBooking(bookingId: string): void {
+    this.bookingService.payBooking(bookingId).subscribe({
+      next: () => {
+        this.snackbar.showMessage("Payment successful!");
+        this.getBookings();
+      },
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Payment failed. Please try again."),
+    });
   }
 
   cancelBooking(bookingId: string): void {

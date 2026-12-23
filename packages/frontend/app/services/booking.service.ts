@@ -19,6 +19,10 @@ export class BookingService {
     return this.http.post(this.apiUrl, bookingData);
   }
 
+  payBooking(bookingId: string): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/payment/${bookingId}/payment`, {});
+  }
+
   cancelBooking(bookingId: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${bookingId}`);
   }

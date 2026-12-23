@@ -112,7 +112,7 @@
               <td class="border px-4 py-2">{{ hotel.address }}</td>
               <td class="border px-4 py-2">{{ hotel.city }} - {{ hotel.state }}</td>
               <td class="border px-4 py-2">{{ hotel.zip }}</td>
-              <td class="border px-4 py-2"><a href="#" (click)="deleteHotel(hotel._id)"
+              <td class="border px-4 py-2"><a href="#" (click)="$event.preventDefault(); deleteHotel(hotel._id)"
                   class="text-red-500 hover:underline">Delete</a></td>
             </tr>
           </tbody>
@@ -147,7 +147,7 @@
               <td class="border px-4 py-2">{{ user.firstName }} {{ user.lastName }}</td>
               <td class="border px-4 py-2">{{ user.email }}</td>
               <td class="border px-4 py-2">{{ user.isAdmin ? 'Yes' : 'No' }}</td>
-              <td class="border px-4 py-2"><a href="#" (click)="deleteUser(user._id)"
+              <td class="border px-4 py-2"><a href="#" (click)="$event.preventDefault(); deleteUser(user._id)"
                   class="text-red-500 hover:underline">Delete</a></td>
             </tr>
           </tbody>

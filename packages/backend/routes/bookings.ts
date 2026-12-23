@@ -1,8 +1,21 @@
 import { Router, Request, Response, NextFunction } from "express";
+import Joi from "joi";
 import Booking from "../models/Booking";
+import Hotel from "../models/Hotel";
+import adminMiddleware from "../middleware/adminMiddleware";
 import authMiddleware from "../middleware/authMiddleware";
 
 const router = Router();
+
+const bookingSchema = Joi.object({
+  hotel: Joi.string().hex().length(24).required(),
+  roomType: Joi.string().required(),
+  checkInDate: Joi.date().required(),
+  checkOutDate: Joi.date()
+    .greater(Joi.ref("checkInDate"))
+    .required()
+    .messages({ "date.greater": "Check-out must be after check-in" }),
+});
 
 // GET: List all bookings by the user
 router.get("/", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
@@ -17,7 +30,23 @@ router.get("/", authMiddleware, async (req: Request, res: Response, next: NextFu
 // POST: Create a new booking
 router.post("/", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const booking = new Booking({ ...req.body, user: req.user.id });
+    // stripUnknown keeps clients from setting status or paymentStatus
+    const { error, value } = bookingSchema.validate(req.body, { stripUnknown: true });
+    if (error) return next(error);
+
+    // 36 hours, because "today" west of UTC can still be yesterday here
+    if (value.checkInDate.getTime() < Date.now() - 36 * 60 * 60 * 1000) {
+      return next(new Error("Check-in cannot be in the past"));
+    }
+
+    const hotel = await Hotel.findById(value.hotel);
+    if (!hotel) return next(new Error("Hotel not found"));
+    // shortcut: two simultaneous requests can both take the last room, use a transaction if that matters
+    if (!(await hotel.checkAvailability(value.checkInDate, value.checkOutDate))) {
+      return next(new Error("No rooms available for these dates"));
+    }
+
+    const booking = new Booking({ ...value, user: req.user.id });
     await booking.save();
     res.status(201).json(booking);
   } catch (error) {
@@ -28,7 +57,7 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
 // DELETE: Cancel a booking
 router.delete("/:id", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const booking = await Booking.findByIdAndDelete(req.params.id);
+    const booking = await Booking.findOneAndDelete({ _id: req.params.id, user: req.user.id });
     if (!booking) return next("Booking not found");
     res.json({ message: "Booking canceled" });
   } catch (error) {
@@ -39,11 +68,12 @@ router.delete("/:id", authMiddleware, async (req: Request, res: Response, next: 
 // Pay for a booking (this would be integrated with a payment gateway like Stripe)
 router.post("/:id/pay", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const booking = await Booking.findById(req.params.id);
+    const booking = await Booking.findOne({ _id: req.params.id, user: req.user.id, status: { $ne: "cancelled" } });
     if (!booking) return next("Booking not found");
 
     // Payment logic will go here (e.g., Stripe or PayPal)
 
+    booking.status = "confirmed";
     booking.paymentStatus = "paid";
     await booking.save();
     res.json({ message: "Payment successful" });
@@ -52,11 +82,11 @@ router.post("/:id/pay", authMiddleware, async (req: Request, res: Response, next
   }
 });
 
-// Update the status of a booking
-router.put("/:id/status", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+// Update the status of a booking (admins only, otherwise users could confirm without paying)
+router.put("/:id/status", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { status } = req.body;
-    const booking = await Booking.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    const booking = await Booking.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true });
     if (!booking) return next("Booking not found");
 
     res.json(booking);

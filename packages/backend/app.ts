@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import mongoose from "mongoose";
 import authRoutes from "./routes/auth";
+import userRoutes from "./routes/user";
 import adminRoutes from "./routes/admin";
 import hotelRoutes from "./routes/hotels";
 import paymentRoutes from "./routes/payment";
@@ -34,6 +35,7 @@ mongoose
 
 // Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/user", userRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/hotels", hotelRoutes);
 app.use("/api/payment", paymentRoutes);

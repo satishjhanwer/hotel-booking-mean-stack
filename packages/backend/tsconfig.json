@@ -8,7 +8,8 @@
     "forceConsistentCasingInFileNames": true,
     "outDir": "../../dist/backend",
     "rootDir": ".",
-    "moduleResolution": "node"
+    "moduleResolution": "bundler",
+    "types": ["node"]
   },
   "include": ["./*.ts", "@types/**/*.d.ts"],
   "exclude": ["node_modules"]
