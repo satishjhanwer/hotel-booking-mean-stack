@@ -208,8 +208,11 @@
               <td class="border px-4 py-2">{{ user.firstName }} {{ user.lastName }}</td>
               <td class="border px-4 py-2">{{ user.email }}</td>
               <td class="border px-4 py-2">{{ user.isAdmin ? 'Yes' : 'No' }}</td>
-              <td class="border px-4 py-2"><a *ngIf="user._id !== ownId" href="#" (click)="$event.preventDefault(); deleteUser(user)"
-                  class="text-red-500 hover:underline">Delete</a></td>
+              <td class="border px-4 py-2"><ng-container *ngIf="user._id !== ownId">
+                  <a href="#" (click)="$event.preventDefault(); toggleAdmin(user)"
+                    class="text-blue-500 hover:underline mr-2">{{ user.isAdmin ? 'Remove Admin' : 'Make Admin' }}</a>
+                  <a href="#" (click)="$event.preventDefault(); deleteUser(user)" class="text-red-500 hover:underline">Delete</a>
+                </ng-container></td>
             </tr>
           </tbody>
         </table>

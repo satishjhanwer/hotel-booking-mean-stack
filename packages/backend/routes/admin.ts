@@ -35,6 +35,13 @@ const bookingUpdateSchema = Joi.object({
   paymentStatus: Joi.valid("pending", "paid"),
 }).min(1);
 
+const userUpdateSchema = Joi.object({
+  isAdmin: Joi.boolean().strict().required(),
+});
+
+// Ids are hexadecimal, and MongoDB accepts them in upper case too
+const isOwnId = (req: Request) => String(req.params.id).toLowerCase() === req.user.id;
+
 router.post("/hotels", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   const { error, value } = hotelSchema.validate(req.body);
   if (error) return next(error);
@@ -88,8 +95,23 @@ router.get("/users", authMiddleware, adminMiddleware, async (req: Request, res: 
   }
 });
 
+router.put("/users/:id", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  const { error, value } = userUpdateSchema.validate(req.body);
+  if (error) return next(error);
+  if (isOwnId(req)) {
+    return next(new HttpError(403, "You cannot change your own admin rights"));
+  }
+  try {
+    const user = await User.findByIdAndUpdate(req.params.id, value);
+    if (!user) return next(new HttpError(404, "User not found"));
+    res.json({ message: "Admin rights updated" });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.delete("/users/:id", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  if (req.params.id === req.user.id) {
+  if (isOwnId(req)) {
     return next(new HttpError(403, "You cannot delete your own account"));
   }
   try {

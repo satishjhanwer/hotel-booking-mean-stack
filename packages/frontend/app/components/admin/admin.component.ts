@@ -154,6 +154,19 @@ export class AdminComponent implements OnInit {
     });
   }
 
+  toggleAdmin(user: any): void {
+    const question = user.isAdmin
+      ? `Remove admin rights from ${user.email}?`
+      : `Make ${user.email} an admin? They will be able to manage all hotels, bookings and users.`;
+    if (!confirm(question)) {
+      return;
+    }
+    this.userService.setAdmin(user._id, !user.isAdmin).subscribe({
+      next: () => this.getUsers(),
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Could not change the admin rights."),
+    });
+  }
+
   deleteUser(user: any): void {
     if (!confirm(`Delete ${user.email} and all their bookings? This cannot be undone.`)) {
       return;

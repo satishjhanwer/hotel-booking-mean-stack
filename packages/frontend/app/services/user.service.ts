@@ -16,6 +16,10 @@ export class UserService {
     return this.http.get(this.apiUrl);
   }
 
+  setAdmin(userId: string, isAdmin: boolean): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${userId}`, { isAdmin });
+  }
+
   deleteUser(userId: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${userId}`);
   }

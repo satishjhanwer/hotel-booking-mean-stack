@@ -43,6 +43,25 @@ describe('AdminComponent', () => {
     expect(cancel).toHaveBeenCalledOnceWith('b1');
   });
 
+  it('should change admin rights after confirmation, but offer nothing for your own account', () => {
+    const service = TestBed.inject(UserService);
+    const users = [{ _id: 'me', isAdmin: true }, { _id: 'u1', isAdmin: false }, { _id: 'u2', isAdmin: true }];
+    spyOn(service, 'getAllUsers').and.returnValue(of(users));
+    const setAdmin = spyOn(service, 'setAdmin').and.returnValue(of({}));
+    const ask = spyOn(window, 'confirm').and.returnValue(false);
+    component.ownId = 'me';
+    component.getUsers();
+
+    const links = () => [...fixture.nativeElement.querySelectorAll('a')].filter(a => a.textContent.includes('Admin'));
+    expect(links().map(a => a.textContent)).toEqual(['Make Admin', 'Remove Admin']);
+    links()[0].click();
+    expect(setAdmin).not.toHaveBeenCalled();
+    ask.and.returnValue(true);
+    links()[0].click();
+    links()[1].click();
+    expect(setAdmin.calls.allArgs()).toEqual([['u1', true], ['u2', false]]);
+  });
+
   it('should send room types, and refuse incomplete ones', () => {
     const addHotel = spyOn(TestBed.inject(HotelService), 'addHotel').and.returnValue(of({}));
     const hotel = { name: 'H', city: 'C', state: 'S', address: 'A', zip: '1', rate: '100', roomCount: '2' };

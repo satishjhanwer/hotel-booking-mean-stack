@@ -262,6 +262,21 @@ test("searching by dates leaves out full hotels", async () => {
   assert.ok(filter.name.test("Harbor Inn"));
 });
 
+test("only admins can change admin rights, and never their own", async () => {
+  const update = mock.method(User, "findByIdAndUpdate", (async () => ({})) as any);
+  const status = async (id: string, body: object) => (await call("PUT", "/admin/users/" + id, body)).status;
+  assert.equal(await status("u2", { isAdmin: true }), 403);
+
+  signedInAs(admin);
+  assert.equal(await status("guest-id", { isAdmin: false }), 403);
+  assert.equal(await status("GUEST-ID", { isAdmin: false }), 403);
+  for (const bad of [{}, { isAdmin: "yes" }, { isAdmin: true, password: "x" }]) assert.equal(await status("u2", bad), 400);
+  assert.equal(update.mock.callCount(), 0);
+
+  assert.equal(await status("u2", { isAdmin: true }), 200);
+  assert.deepEqual(update.mock.calls[0].arguments, ["u2", { isAdmin: true }]);
+});
+
 test("only admins can remove a review", async () => {
   const pull = mock.method(Hotel, "findOneAndUpdate", (async () => null) as any);
   assert.equal((await call("DELETE", "/admin/hotels/h1/reviews/r1")).status, 403);
