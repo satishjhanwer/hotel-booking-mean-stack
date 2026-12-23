@@ -76,6 +76,7 @@ test("cancelling and paying only match the caller's own bookings", async () => {
 });
 
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+const stay = (roomType: string, from: number, to: number) => ({ roomType, checkInDate: new Date(day(from)), checkOutDate: new Date(day(to)) });
 const validBooking = { hotel: "a".repeat(24), roomType: "Suite", checkInDate: day(5), checkOutDate: day(7) };
 
 test("creating a booking ignores status, payment and card fields", async () => {
@@ -241,8 +242,8 @@ test("searching by dates leaves out full hotels", async () => {
   const find = mock.method(Hotel, "find", (() => query) as any);
   mock.method(Hotel, "countDocuments", (async () => 0) as any);
   const hotel = new Hotel({ roomCount: 3, roomTypes: [{ type: "Queen", price: 1, count: 2 }, { type: "Suite", price: 1, count: 1 }] });
-  let types = ["Queen", "Queen", "Suite"];
-  mock.method(Booking, "aggregate", (async () => [{ _id: hotel._id, types }]) as any);
+  let stays = [stay("Queen", 5, 7), stay("Queen", 5, 7), stay("Suite", 5, 7)];
+  mock.method(Booking, "aggregate", (async () => [{ _id: hotel._id, stays }]) as any);
   find.mock.mockImplementation(((filter: any) => (filter._id?.$in ? { select: async () => [hotel] } : query)) as any);
   const lastFilter = () => find.mock.calls.at(-1)!.arguments[0] as any;
   const search = async (params: Record<string, string>) => call("GET", "/hotels/search?" + new URLSearchParams(params));
@@ -259,7 +260,7 @@ test("searching by dates leaves out full hotels", async () => {
   const dates = { checkInDate: day(5), checkOutDate: day(7) };
   assert.equal((await search(dates)).status, 200);
   assert.deepEqual(lastFilter()._id.$nin, [hotel._id]);
-  types = ["Queen", "Queen"]; // the Suite is still free
+  stays = [stay("Queen", 5, 7), stay("Queen", 5, 7)]; // the Suite is still free
   await search({ ...dates, query: "inn" });
   assert.deepEqual(lastFilter()._id.$nin, []);
   assert.ok(lastFilter().name.test("Harbor Inn"));
@@ -282,21 +283,29 @@ test("bookings only accept room types that the hotel has", async () => {
 });
 
 test("rooms are counted per type, and hotels without counts share the total", async () => {
-  let booked: string[] = [];
-  mock.method(Booking, "find", (() => ({ select: async () => booked.map(roomType => ({ roomType })) })) as any);
-  const free = (hotel: any, type: string) => hotel.freeRooms(type, new Date(), new Date());
+  let booked: object[] = [];
+  mock.method(Booking, "find", (async () => booked) as any);
+  const free = (hotel: any, type: string) => hotel.freeRooms(type, new Date(day(5)), new Date(day(10)));
   const hotel = new Hotel({ roomCount: 3, roomTypes: [{ type: "Queen", price: 1, count: 2 }, { type: "Suite", price: 1, count: 1 }] });
   const old = new Hotel({ roomCount: 3, roomTypes: [{ type: "Queen", price: 1 }, { type: "Suite", price: 1 }] });
 
-  booked = ["Suite"];
+  booked = [stay("Suite", 5, 10)];
   assert.deepEqual([await free(hotel, "Suite"), await free(hotel, "Queen")], [0, 2]);
   assert.deepEqual([await free(old, "Suite"), await free(old, "Queen")], [2, 2]);
   assert.equal(await free(new Hotel({ roomCount: 3 }), "Standard"), 2);
   assert.ok((await free(hotel, "Penthouse")) <= 0);
+
+  booked = [stay("Queen", 5, 7), stay("Queen", 7, 9)]; // one after the other, so they can share a room
+  assert.equal(await free(hotel, "Queen"), 1);
+  booked = [stay("Queen", 5, 8), stay("Queen", 7, 9)];
+  assert.equal(await free(hotel, "Queen"), 0);
+  booked = [stay("Queen", 1, 6), stay("Queen", 2, 7)]; // both started earlier
+  assert.equal(await free(hotel, "Queen"), 0);
+  booked = [stay("Queen", 1, 6), stay("Queen", 3, 9), stay("Queen", 6, 9)];
+  assert.equal(await free(hotel, "Queen"), 0);
 });
 
 test("editing a hotel keeps the rooms that are booked", async () => {
-  const stay = (roomType: string, from: number, to: number) => ({ roomType, checkInDate: new Date(day(from)), checkOutDate: new Date(day(to)) });
   // Two Queen rooms on the same night, and a third stay that starts when the first ends
   mock.method(Booking, "find", (async () => [stay("Queen", 5, 8), stay("Queen", 6, 9), stay("Queen", 8, 10), stay("Suite", 5, 6)]) as any);
   const fields = { name: "H", address: "A", zip: "1", city: "C", state: "S", rate: 1 };

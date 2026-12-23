@@ -78,35 +78,43 @@ hotelSchema.methods.hasRoomType = function (type: string): boolean {
   return this.rooms().some((room: { type: string }) => room.type === type);
 };
 
-// How many rooms of a type are left, given the room types that are booked. Below 0 means overbooked.
+type Stay = { roomType: string; checkInDate: Date; checkOutDate: Date };
+
+// The most rooms in use on the same night, from a date on. The number only rises on a check-in day, so those are enough to look at.
+const mostAtOnce = (stays: Stay[], from = new Date(0)): number =>
+  Math.max(
+    0,
+    ...stays
+      .map(({ checkInDate }) => (checkInDate > from ? checkInDate : from))
+      .map(night => stays.filter(stay => stay.checkInDate <= night && stay.checkOutDate > night).length)
+  );
+
+// How many rooms of a type are left from a check-in date on, given the stays that overlap. Below 0 means overbooked.
 // The total counts too, for hotels without counts per type and for bookings of a type that no longer exists.
-const roomsLeft = (hotel: IHotel, type: string, booked: string[]): number => {
+const roomsLeft = (hotel: IHotel, type: string, stays: Stay[], checkInDate: Date): number => {
   const count = hotel.rooms().find(room => room.type === type)?.count ?? 0;
-  return Math.min(count - booked.filter(other => other === type).length, hotel.roomCount - booked.length);
+  const ofType = stays.filter(stay => stay.roomType === type);
+  return Math.min(count - mostAtOnce(ofType, checkInDate), hotel.roomCount - mostAtOnce(stays, checkInDate));
 };
 
 hotelSchema.methods.freeRooms = async function (type: string, checkInDate: Date, checkOutDate: Date): Promise<number> {
-  const bookings = await Booking.find({ hotel: this._id, ...overlapping(checkInDate, checkOutDate) }).select("roomType");
-  return roomsLeft(this as IHotel, type, bookings.map(booking => booking.roomType));
+  const stays: Stay[] = await Booking.find({ hotel: this._id, ...overlapping(checkInDate, checkOutDate) });
+  return roomsLeft(this as IHotel, type, stays, checkInDate);
 };
 
 // A filter for hotels that still have a free room of any type on these dates
 export const hasFreeRoom = async (checkInDate: Date, checkOutDate: Date) => {
-  const booked: { _id: mongoose.Types.ObjectId; types: string[] }[] = await Booking.aggregate([
+  const booked: { _id: mongoose.Types.ObjectId; stays: Stay[] }[] = await Booking.aggregate([
     { $match: overlapping(checkInDate, checkOutDate) },
-    { $group: { _id: "$hotel", types: { $push: "$roomType" } } },
+    { $group: { _id: "$hotel", stays: { $push: { roomType: "$roomType", checkInDate: "$checkInDate", checkOutDate: "$checkOutDate" } } } },
   ]);
-  const typesByHotel = new Map(booked.map(({ _id, types }) => [String(_id), types]));
+  const staysByHotel = new Map(booked.map(({ _id, stays }) => [String(_id), stays]));
   const hotels = await Hotel.find({ _id: { $in: booked.map(({ _id }) => _id) } }).select("roomCount roomTypes");
-  const full = hotels.filter(hotel => hotel.rooms().every(({ type }) => roomsLeft(hotel, type, typesByHotel.get(hotel.id)!) <= 0));
+  const full = hotels.filter(hotel =>
+    hotel.rooms().every(({ type }) => roomsLeft(hotel, type, staysByHotel.get(hotel.id)!, checkInDate) <= 0)
+  );
   return { _id: { $nin: full.map(hotel => hotel._id) } };
 };
-
-type Stay = { roomType: string; checkInDate: Date; checkOutDate: Date };
-
-// The most rooms that are in use on the same night
-const mostAtOnce = (stays: Stay[]): number =>
-  Math.max(0, ...stays.map(({ checkInDate: night }) => stays.filter(stay => stay.checkInDate <= night && stay.checkOutDate > night).length));
 
 // Why a hotel cannot be changed like this: current or upcoming bookings need the rooms that would go
 export const bookedRoomsLost = async (before: IHotel, after: IHotel): Promise<string | null> => {

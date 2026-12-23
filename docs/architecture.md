@@ -48,7 +48,7 @@ The reset link holds a JWT that is valid for 1 hour and signed with a separate k
 
 ### Bookings
 
-- `Hotel.freeRooms` returns how many rooms of a type are left: the count of that type, or what is left of `roomCount` if that is less. Overlapping bookings that are not cancelled are subtracted. Below 0 means overbooked.
+- `Hotel.freeRooms` returns how many rooms of a type are left: the count of that type, or what is left of `roomCount` if that is less. The most rooms in use on any one night of the stay are subtracted, without cancelled bookings, so stays that follow each other share a room. Below 0 means overbooked.
 - With room types, `roomCount` is the sum of their counts, which the API works out itself. Hotels saved before counts per type have none, so their types share `roomCount` until an admin edits the hotel and fills them in.
 - Editing a hotel is refused when it takes away rooms that current or upcoming bookings need. This is checked after saving, and undone if needed.
 - Only room types that the hotel has are accepted. Hotels without room types offer a "Standard" room.
