@@ -104,7 +104,7 @@ router.put("/:id/status", authMiddleware, adminMiddleware, async (req: Request, 
   const { error, value } = statusSchema.validate(req.body);
   if (error) return next(error);
   try {
-    const booking = await Booking.findByIdAndUpdate(req.params.id, value, { new: true });
+    const booking = await Booking.findByIdAndUpdate(req.params.id, value, { returnDocument: "after" });
     if (!booking) return next(new HttpError(404, "Booking not found"));
 
     res.json(booking);

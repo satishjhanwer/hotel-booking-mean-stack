@@ -38,7 +38,7 @@ router.post("/:bookingId/payment", authMiddleware, async (req: Request, res: Res
     const booking = await Booking.findOneAndUpdate(
       { _id: req.params.bookingId, user: req.user.id, status: { $ne: "cancelled" } },
       { status: "confirmed", paymentStatus: "paid" },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!booking) return next(new HttpError(404, "Booking not found"));
     res.status(200).json({ message: "Payment successful and booking confirmed", booking });

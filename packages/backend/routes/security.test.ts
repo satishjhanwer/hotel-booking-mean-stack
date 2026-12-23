@@ -184,6 +184,40 @@ test("hotels with active bookings and the admin's own account cannot be deleted"
   assert.deepEqual(removeBookings.mock.calls[0].arguments[0], { user: "u2" });
 });
 
+test("a reset link changes the password once and is no login token", async () => {
+  const user = new User({ email: "a@example.com", firstName: "A", lastName: "B", password: "old" });
+  const save = mock.method(user, "save", async () => {});
+  mock.method(User, "findOne", (async ({ email }: any) => (email === user.email ? user : null)) as any);
+  mock.method(User, "findById", (async () => user) as any);
+  const log = mock.method(console, "log", () => {});
+
+  const known = await call("POST", "/auth/forgot-password", { email: user.email }, false);
+  const unknown = await call("POST", "/auth/forgot-password", { email: "b@example.com" }, false);
+  assert.deepEqual(known, unknown);
+  assert.equal(log.mock.callCount(), 1);
+  const link = (log.mock.calls[0].arguments[0] as string).split("token=")[1];
+  assert.ok(!JSON.stringify(known.body).includes(link));
+  assert.throws(() => jwt.verify(link, process.env.JWT_SECRET));
+
+  const reset = async (token: string) =>
+    (await call("POST", "/auth/reset-password", { token, newPassword: "changed1" }, false)).status;
+  assert.equal(await reset(user.generateJWT()), 400);
+  assert.equal(save.mock.callCount(), 0);
+  assert.equal(await reset(link), 200);
+  assert.ok(user.validatePassword("changed1"));
+  assert.equal(await reset(link), 400);
+});
+
+test("reset links are not printed in production", async () => {
+  const log = mock.method(console, "log", () => {});
+  process.env.NODE_ENV = "production";
+  mock.method(console, "error", () => {});
+  const { status } = await call("POST", "/auth/forgot-password", { email: "a@example.com" }, false);
+  delete process.env.NODE_ENV;
+  assert.equal(status, 503);
+  assert.equal(log.mock.callCount(), 0);
+});
+
 test("only failed logins count towards the limit", async () => {
   let valid = true;
   mock.method(User, "findOne", (async () => ({ validatePassword: () => valid, generateJWT: () => "token" })) as any);

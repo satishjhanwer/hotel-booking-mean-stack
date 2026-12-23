@@ -13,6 +13,12 @@ const registerLimiter = new RateLimiterMemory({
   duration: 15 * 60, // per 15 minutes
 });
 
+// Rate limiter for asking for and using password reset links
+const resetLimiter = new RateLimiterMemory({
+  points: 10, // 10 requests
+  duration: 15 * 60, // per 15 minutes
+});
+
 // Middleware for rate limiting
 const rateLimiterMiddleware = (limiter: RateLimiterMemory) => {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -28,4 +34,4 @@ const rateLimiterMiddleware = (limiter: RateLimiterMemory) => {
 };
 
 // Export the rate limiter middleware and instances
-export { rateLimiterMiddleware, loginLimiter, registerLimiter };
+export { rateLimiterMiddleware, loginLimiter, registerLimiter, resetLimiter };

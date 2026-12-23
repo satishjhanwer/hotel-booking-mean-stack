@@ -10,9 +10,7 @@ interface IUser extends Document {
   lastName: string;
   isAdmin: boolean;
   tokenVersion: number;
-  resetPasswordToken?: string;
-  resetPasswordExpires?: Date;
-  generatePasswordResetToken(): string;
+  generateResetToken(): string;
   generateHash(password: string): string;
   validatePassword(password: string): boolean;
   updateProfile(firstName?: string, lastName?: string): Promise<void>;
@@ -25,16 +23,19 @@ const userSchema: Schema<IUser> = new Schema<IUser>({
   firstName: { type: String, required: true },
   lastName: { type: String, required: true },
   isAdmin: { type: Boolean, default: false },
-  // Raising this ends every session that was started before
+  // Raising this ends every session and cancels every reset link that was made before
   tokenVersion: { type: Number, default: 0 },
 });
 
-userSchema.methods.generatePasswordResetToken = function (): string {
-  const token = crypto.randomBytes(20).toString("hex");
-  this.resetPasswordToken = token;
-  this.resetPasswordExpires = new Date(Date.now() + 3600000);
-  return token;
+// A separate key, so a reset token never works as a login token or the other way round
+const resetKey = () => crypto.createHmac("sha256", process.env.JWT_SECRET as string).update("password-reset").digest();
+
+userSchema.methods.generateResetToken = function (): string {
+  return jsonwebtoken.sign({ id: this._id, tokenVersion: this.tokenVersion }, resetKey(), { expiresIn: "1h" });
 };
+
+// Throws when the token is invalid or expired
+export const readResetToken = (token: string): { id: string; tokenVersion: number } => jsonwebtoken.verify(token, resetKey());
 
 userSchema.methods.generateHash = function (password: string): string {
   return bcrypt.hashSync(password, bcrypt.genSaltSync(8));
@@ -63,7 +64,7 @@ userSchema.methods.generateJWT = function (): string {
       tokenVersion: this.tokenVersion,
       exp: Math.floor(exp.getTime() / 1000),
     },
-    process.env.JWT_SECRET || "your_jwt_secret"
+    process.env.JWT_SECRET
   );
 };
 

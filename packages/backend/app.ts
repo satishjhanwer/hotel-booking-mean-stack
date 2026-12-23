@@ -13,6 +13,10 @@ import { config } from "dotenv";
 
 config();
 
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET is missing. Set it in packages/backend/.env");
+}
+
 const app = express();
 
 app.use(
