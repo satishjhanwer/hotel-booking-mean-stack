@@ -21,18 +21,18 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
-    "dotenv": "^18.0.8",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "joi": "^18.3.1",
+    "joi": "^18.3.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.12.2",
-    "rate-limiter-flexible": "^11.2.3"
+    "mongoose": "^9.13.6",
+    "rate-limiter-flexible": "^11.9.0"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "engines": {
-    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   }
 }

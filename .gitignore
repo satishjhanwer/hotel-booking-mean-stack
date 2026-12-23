@@ -2,5 +2,6 @@
 .angular
 .yarn
 
+.env
 node_modules
 dist
