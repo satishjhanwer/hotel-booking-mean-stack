@@ -21,6 +21,7 @@ describe('BookingComponent', () => {
   let http: HttpTestingController;
   let navigate: jasmine.Spy;
   let showMessage: jasmine.Spy;
+  let queryParams: Record<string, string>;
 
   const hotel = { _id: 'h1', name: 'Harborview', rate: 100, roomTypes: [{ type: 'Queen', price: 150 }, { type: 'Suite', price: 250 }] };
   const valid = {
@@ -56,13 +57,14 @@ describe('BookingComponent', () => {
   };
 
   beforeEach(async () => {
+    queryParams = {};
     await TestBed.configureTestingModule({
       imports: [BookingComponent],
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'h1' }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'h1' }), get queryParamMap() { return convertToParamMap(queryParams); } } } },
       ],
     })
     .compileComponents();
@@ -126,6 +128,18 @@ describe('BookingComponent', () => {
   it('should say so when a hotel has no reviews', () => {
     http.expectOne(url('/hotels/h1')).flush(hotel);
     expect(text()).toContain('No reviews yet.');
+  });
+
+  it('should start with the searched dates, and ignore anything that is not a date', () => {
+    open();
+    const dates = () => [component.paymentForm.value.checkInDate, component.paymentForm.value.checkOutDate];
+    expect(dates()).toEqual(['', '']);
+    queryParams = { checkInDate: day(5), checkOutDate: day(8) };
+    component.initForm();
+    expect(dates()).toEqual([day(5), day(8)]);
+    queryParams = { checkInDate: 'soon', checkOutDate: day(8) };
+    component.initForm();
+    expect(dates()).toEqual(['', day(8)]);
   });
 
   it('should refuse past and reversed dates', () => {

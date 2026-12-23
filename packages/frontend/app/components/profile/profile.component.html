@@ -43,7 +43,8 @@
               <td class="border px-4 py-2">{{ hotel.city }} - {{ hotel.state }}</td>
               <td class="border px-4 py-2">{{ hotel.zip }}</td>
               <td class="border px-4 py-2">
-                <a [routerLink]="['/book-hotel', hotel._id]" class="text-blue-500 hover:underline">View Hotel</a>
+                <a [routerLink]="['/book-hotel', hotel._id]"
+                  [queryParams]="{ checkInDate: searched?.checkInDate, checkOutDate: searched?.checkOutDate }" class="text-blue-500 hover:underline">View Hotel</a>
               </td>
             </tr>
           </tbody>

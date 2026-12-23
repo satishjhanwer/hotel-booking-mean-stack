@@ -15,7 +15,7 @@ Everything here needs a login.
 
 ### Hotels and booking
 
-- See all hotels, or **search by name, by dates, or both**. Searching by dates only lists hotels with a free room for the whole stay. Results come 10 at a time, with the number of matches and a **Show More** button.
+- See all hotels, or **search by name, by dates, or both**. Searching by dates only lists hotels with a free room for the whole stay, and fills in those dates when booking. Results come 10 at a time, with the number of matches and a **Show More** button.
 - See a hotel's address and nightly rate, then **book a room**: dates, room type and card details, followed by a confirmation page with the number of nights and the total.
 - Hotels without room types offer a "Standard" room at the base rate.
 - Check-in cannot be in the past, and check-out must be after check-in. You can check in on the day another guest checks out.

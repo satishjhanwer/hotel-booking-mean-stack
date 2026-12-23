@@ -64,13 +64,15 @@ describe('ProfileComponent', () => {
 
   it('should search by dates, and show why dates were refused', () => {
     const message = spyOn(TestBed.inject(SnackbarService), 'showMessage');
-    const search = spyOn(TestBed.inject(HotelService), 'searchHotels').and.returnValue(of({ hotels: [], total: 0 }));
+    const search = spyOn(TestBed.inject(HotelService), 'searchHotels').and.returnValue(of({ hotels: [{ id: 'h1', _id: 'h1', name: 'Inn' } as any], total: 1 }));
     component.checkIn.setValue('2999-01-02');
     component.checkOut.setValue('2999-01-05');
     component.searchHotels();
     expect(search).toHaveBeenCalledOnceWith({ checkInDate: '2999-01-02', checkOutDate: '2999-01-05' }, 1);
     expect(fixture.nativeElement.querySelector('[role=status]').textContent)
-      .toBe('Showing 0 of 0 hotels with a free room from Jan 2, 2999 to Jan 5, 2999');
+      .toBe('Showing 1 of 1 hotels with a free room from Jan 2, 2999 to Jan 5, 2999');
+    expect(fixture.nativeElement.querySelector('tbody a').getAttribute('href'))
+      .toBe('/book-hotel/h1?checkInDate=2999-01-02&checkOutDate=2999-01-05');
 
     search.and.returnValue(throwError(() => ({ error: { message: 'Choose both dates' } })));
     component.checkOut.setValue('');

@@ -51,14 +51,20 @@ export class BookingComponent implements OnInit {
   initForm(): void {
     this.paymentForm = this.fb.group({
       roomType: ["", Validators.required],
-      checkInDate: ["", Validators.required],
-      checkOutDate: ["", Validators.required],
+      checkInDate: [this.searchedDate("checkInDate"), Validators.required],
+      checkOutDate: [this.searchedDate("checkOutDate"), Validators.required],
       creditCardName: ["", Validators.required],
       expiryYear: [this.currentYear, Validators.required],
       expiryMonth: [this.months[this.currentMonth - 1],Validators.required],
       securityCode: ["", [Validators.required, Validators.pattern(/^\d{3,4}$/)]],
       creditCard: ["", [Validators.required, Validators.pattern(/^[0-9]+$/), Validators.minLength(15), Validators.maxLength(19)]],
     }, { validators: form => this.validateDates(form) });
+  }
+
+  // A date from the hotel search. Anything else in the address is ignored, because the date field would look empty
+  private searchedDate(name: string): string {
+    const date = this.route.snapshot.queryParamMap.get(name) ?? "";
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "";
   }
 
   // yyyy-mm-dd strings compare in date order
