@@ -170,17 +170,4 @@ router.put("/bookings/:id", authMiddleware, adminMiddleware, async (req: Request
   }
 });
 
-router.delete("/bookings/:id", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const result = await Booking.findByIdAndDelete(req.params.id);
-    if (!result) {
-      return next(new HttpError(404, "Booking not found"));
-    }
-
-    res.json({ message: "Booking deleted" });
-  } catch (error) {
-    next(error);
-  }
-});
-
 export default router;

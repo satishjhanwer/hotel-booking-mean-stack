@@ -35,7 +35,11 @@ export class BookingService {
     return this.http.get(`${environment.apiUrl}/admin/bookings`);
   }
 
+  updateAsAdmin(bookingId: string, changes: object): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/admin/bookings/${bookingId}`, changes);
+  }
+
   cancelAsAdmin(bookingId: string): Observable<any> {
-    return this.http.put(`${environment.apiUrl}/admin/bookings/${bookingId}`, { status: "cancelled" });
+    return this.updateAsAdmin(bookingId, { status: "cancelled" });
   }
 }

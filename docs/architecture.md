@@ -30,9 +30,7 @@ A Yarn 4 workspace monorepo with two packages:
 | `POST /api/admin/hotels`, `DELETE /api/admin/hotels/:id` | Admin | Add or delete a hotel |
 | `DELETE /api/admin/hotels/:id/reviews/:reviewId` | Admin | Remove a review |
 | `GET /api/admin/users`, `PUT`, `DELETE /api/admin/users/:id` | Admin | List users, change their admin rights, or delete them |
-| `GET /api/admin/bookings`, `PUT`, `DELETE /api/admin/bookings/:id` | Admin | List, change or delete bookings |
-
-The client does not use `DELETE /api/admin/bookings/:id`.
+| `GET /api/admin/bookings`, `PUT /api/admin/bookings/:id` | Admin | List or change bookings |
 
 `GET /api/hotels/search` takes `query` (a name), `checkInDate` with `checkOutDate`, or all three, and `page`. It returns `{ hotels, total }`, 10 hotels per page. Hotels that are full on those dates are left out. `GET /api/hotels` returns all hotels as a list.
 

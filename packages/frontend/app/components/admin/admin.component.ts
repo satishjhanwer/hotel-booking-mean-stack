@@ -23,6 +23,9 @@ export class AdminComponent implements OnInit {
   usersError = "";
   hotelForm: FormGroup;
   ownId?: string;
+  editing: any = null; // the booking whose edit form is open
+  editRoomTypes: string[] = [];
+  bookingForm: FormGroup;
 
   constructor(
     private fb: FormBuilder,
@@ -42,6 +45,13 @@ export class AdminComponent implements OnInit {
       rate: ["", [Validators.required, Validators.pattern(/^[0-9]+$/)]],
       roomCount: ["", [Validators.required, Validators.pattern(/^[0-9]+$/)]],
       roomTypes: this.fb.array([]),
+    });
+    this.bookingForm = this.fb.group({
+      roomType: ["", Validators.required],
+      checkInDate: ["", Validators.required],
+      checkOutDate: ["", Validators.required],
+      status: "",
+      paymentStatus: "",
     });
   }
 
@@ -120,8 +130,42 @@ export class AdminComponent implements OnInit {
       return;
     }
     this.bookingService.cancelAsAdmin(booking._id).subscribe({
-      next: () => this.getBookings(),
+      next: () => {
+        this.editing = null; // saving an open form would restore the booking
+        this.getBookings();
+      },
       error: error => this.snackbar.showMessage(error.error?.message ?? "Could not cancel the booking."),
+    });
+  }
+
+  editBooking(booking: any): void {
+    const { roomType, checkInDate, checkOutDate, status, paymentStatus } = booking;
+    const types: string[] = booking.hotel.roomTypes?.length ? booking.hotel.roomTypes.map((room: any) => room.type) : ["Standard"];
+    this.editRoomTypes = [...new Set([roomType, ...types])];
+    this.bookingForm.setValue({
+      roomType,
+      checkInDate: checkInDate.slice(0, 10),
+      checkOutDate: checkOutDate.slice(0, 10),
+      status,
+      paymentStatus,
+    });
+    this.editing = booking;
+    this.cdr.detectChanges();
+    document.getElementById("editRoomType")?.focus(); // also scrolls to the form
+  }
+
+  saveBooking(): void {
+    if (this.bookingForm.invalid) {
+      this.snackbar.showMessage("Choose both a check-in and a check-out date.");
+      return;
+    }
+    this.bookingService.updateAsAdmin(this.editing._id, this.bookingForm.value).subscribe({
+      next: () => {
+        this.editing = null;
+        this.snackbar.showMessage("Booking updated.");
+        this.getBookings();
+      },
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Could not update the booking."),
     });
   }
 

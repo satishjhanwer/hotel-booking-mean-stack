@@ -44,7 +44,7 @@ Everything here needs a login.
 Admins can do everything guests can, and also have an admin page.
 
 - **Hotels**: add a hotel with its rate, room count and optional room types, or delete one. A hotel with current or upcoming bookings cannot be deleted.
-- **Bookings**: see everyone's bookings, latest check-in first, and cancel current or upcoming ones.
+- **Bookings**: see everyone's bookings, latest check-in first, cancel current or upcoming ones, and edit a booking's room type, dates, status and payment status. Changes that would overbook the hotel are refused. A cancelled booking can be restored this way.
 - **Reviews**: remove a review from its hotel page. The guest cannot review that stay again.
 - **Users**: see all users, make a user an admin or take those rights away, or delete a user together with their bookings. Admins cannot delete their own account or change their own rights.
 - Every deletion and cancellation asks for confirmation first.

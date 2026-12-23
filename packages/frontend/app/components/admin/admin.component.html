@@ -173,12 +173,36 @@
               <td class="border px-4 py-2">{{ booking.checkOutDate | date }}</td>
               <td class="border px-4 py-2">{{ booking.status | titlecase }}</td>
               <td class="border px-4 py-2">{{ booking.paymentStatus | titlecase }}</td>
-              <td class="border px-4 py-2"><a *ngIf="booking.status !== 'cancelled' && !hasEnded(booking)" href="#"
+              <td class="border px-4 py-2">
+                <a *ngIf="booking.hotel" href="#" (click)="$event.preventDefault(); editBooking(booking)"
+                  class="text-blue-500 hover:underline mr-2">Edit</a>
+                <a *ngIf="booking.status !== 'cancelled' && !hasEnded(booking)" href="#"
                   (click)="$event.preventDefault(); cancelBooking(booking)" class="text-red-500 hover:underline">Cancel</a></td>
             </tr>
           </tbody>
         </table>
       </div>
+      <form *ngIf="editing" [formGroup]="bookingForm" (ngSubmit)="saveBooking()" class="mt-6 max-w-xl">
+        <h2 class="text-xl font-bold mb-4">Edit booking: {{ editing.user?.email ?? 'Deleted user' }} at {{ editing.hotel.name }}</h2>
+        <label for="editRoomType" class="block text-sm font-bold">Room</label>
+        <select id="editRoomType" formControlName="roomType">
+          <option *ngFor="let type of editRoomTypes" [value]="type">{{ type }}</option>
+        </select>
+        <label for="editCheckIn" class="block text-sm font-bold">Check-in</label>
+        <input id="editCheckIn" formControlName="checkInDate" type="date" />
+        <label for="editCheckOut" class="block text-sm font-bold">Check-out</label>
+        <input id="editCheckOut" formControlName="checkOutDate" type="date" [min]="bookingForm.value.checkInDate" />
+        <label for="editStatus" class="block text-sm font-bold">Status</label>
+        <select id="editStatus" formControlName="status">
+          <option *ngFor="let status of ['pending', 'confirmed', 'cancelled']" [value]="status">{{ status | titlecase }}</option>
+        </select>
+        <label for="editPayment" class="block text-sm font-bold">Payment</label>
+        <select id="editPayment" formControlName="paymentStatus">
+          <option *ngFor="let status of ['pending', 'paid']" [value]="status">{{ status | titlecase }}</option>
+        </select>
+        <button type="submit" class="mr-2">Save Booking</button>
+        <button type="button" (click)="editing = null">Close</button>
+      </form>
     </div>
   </div>
   <!-- List of Users -->

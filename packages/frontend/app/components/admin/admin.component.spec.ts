@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { BookingService } from '../../services/booking.service';
 import { HotelService } from '../../services/hotel.service';
+import { SnackbarService } from '../../services/snackbar.service';
 import { UserService } from '../../services/user.service';
 import { AdminComponent } from './admin.component';
 
@@ -41,6 +42,40 @@ describe('AdminComponent', () => {
     ask.and.returnValue(true);
     links[0].click();
     expect(cancel).toHaveBeenCalledOnceWith('b1');
+  });
+
+  it('should edit a booking, and keep the form open when the change is refused', () => {
+    const service = TestBed.inject(BookingService);
+    const message = spyOn(TestBed.inject(SnackbarService), 'showMessage');
+    const booking = {
+      _id: 'b1', user: null, roomType: 'Queen', status: 'cancelled', paymentStatus: 'pending',
+      checkInDate: '2999-01-02T00:00:00.000Z', checkOutDate: '2999-01-05T00:00:00.000Z',
+      hotel: { name: 'H', roomTypes: [{ type: 'Queen' }, { type: 'Suite' }] },
+    };
+    spyOn(service, 'getEveryonesBookings').and.returnValue(of([booking, { ...booking, hotel: null }]));
+    component.getBookings();
+    const links = [...fixture.nativeElement.querySelectorAll('a')].filter(a => a.textContent === 'Edit');
+    expect(links.length).toBe(1);
+    links[0].click();
+    expect([...fixture.nativeElement.querySelectorAll('#editRoomType option')].map(o => o.textContent)).toEqual(['Queen', 'Suite']);
+
+    const update = spyOn(service, 'updateAsAdmin').and.returnValue(throwError(() => ({ error: { message: 'No rooms available' } })));
+    component.bookingForm.patchValue({ roomType: 'Suite', status: 'confirmed' });
+    component.saveBooking();
+    expect(message).toHaveBeenCalledWith('No rooms available');
+    expect(component.editing).toBe(booking);
+
+    update.and.returnValue(of({}));
+    component.saveBooking();
+    expect(update).toHaveBeenCalledWith('b1', {
+      roomType: 'Suite', checkInDate: '2999-01-02', checkOutDate: '2999-01-05', status: 'confirmed', paymentStatus: 'pending',
+    });
+    expect(component.editing).toBeNull();
+
+    links[0].click();
+    component.bookingForm.patchValue({ checkInDate: '' });
+    component.saveBooking();
+    expect(update).toHaveBeenCalledTimes(2);
   });
 
   it('should change admin rights after confirmation, but offer nothing for your own account', () => {
