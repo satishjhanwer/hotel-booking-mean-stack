@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
 import { UserService } from "../../services/user.service";
+import { BookingService } from "../../services/booking.service";
 import { HotelService } from "../../services/hotel.service";
 import { SessionService } from "../../services/session.service";
 import { SnackbarService } from "../../services/snackbar.service";
@@ -16,6 +17,8 @@ export class AdminComponent implements OnInit {
   addHotel = false;
   users: any[] = [];
   hotels: any[] = [];
+  bookings: any[] = [];
+  bookingsError = "";
   hotelsError = "";
   usersError = "";
   hotelForm: FormGroup;
@@ -25,6 +28,7 @@ export class AdminComponent implements OnInit {
     private fb: FormBuilder,
     private hotelService: HotelService,
     private userService: UserService,
+    private bookingService: BookingService,
     private snackbar: SnackbarService,
     private sessionService: SessionService,
     private cdr: ChangeDetectorRef,
@@ -44,6 +48,7 @@ export class AdminComponent implements OnInit {
     this.ownId = this.sessionService.getUserProfile()?.id;
     this.getHotels();
     this.getUsers();
+    this.getBookings();
   }
 
   getHotels(): void {
@@ -76,6 +81,36 @@ export class AdminComponent implements OnInit {
     });
   }
 
+  getBookings(): void {
+    this.bookingsError = "";
+    this.bookingService.getEveryonesBookings().subscribe({
+      next: bookings => {
+        this.bookings = Array.isArray(bookings) ? bookings : [];
+        this.cdr.detectChanges();
+      },
+      error: error => {
+        this.bookings = [];
+        this.bookingsError = error.error?.message ?? "Could not load bookings.";
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  hasEnded(booking: any): boolean {
+    return new Date(booking.checkOutDate) <= new Date();
+  }
+
+  cancelBooking(booking: any): void {
+    const guest = booking.user?.email ?? "a deleted user";
+    if (!confirm(`Cancel the booking for ${guest} at ${booking.hotel?.name ?? "a deleted hotel"}?`)) {
+      return;
+    }
+    this.bookingService.cancelAsAdmin(booking._id).subscribe({
+      next: () => this.getBookings(),
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Could not cancel the booking."),
+    });
+  }
+
   createHotel(): void {
     if (this.hotelForm.valid) {
       this.hotelService.addHotel(this.hotelForm.value).subscribe({
@@ -95,7 +130,10 @@ export class AdminComponent implements OnInit {
       return;
     }
     this.hotelService.deleteHotel(hotel._id).subscribe({
-      next: () => this.getHotels(),
+      next: () => {
+        this.getHotels();
+        this.getBookings();
+      },
       error: error => this.snackbar.showMessage(error.error?.message ?? "Could not delete the hotel."),
     });
   }
@@ -105,7 +143,10 @@ export class AdminComponent implements OnInit {
       return;
     }
     this.userService.deleteUser(user._id).subscribe({
-      next: () => this.getUsers(),
+      next: () => {
+        this.getUsers();
+        this.getBookings();
+      },
       error: error => this.snackbar.showMessage(error.error?.message ?? "Could not delete the user."),
     });
   }

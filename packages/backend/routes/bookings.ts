@@ -62,8 +62,12 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
 // DELETE: Cancel a booking
 router.delete("/:id", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const booking = await Booking.findOneAndDelete({ _id: req.params.id, user: req.user.id });
-    if (!booking) return next(new HttpError(404, "Booking not found"));
+    const booking = await Booking.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id,
+      checkOutDate: { $gt: new Date() }, // past stays belong in the guest's history
+    });
+    if (!booking) return next(new HttpError(404, "Booking not found, or the stay is already over"));
     res.json({ message: "Booking canceled" });
   } catch (error) {
     next(error);

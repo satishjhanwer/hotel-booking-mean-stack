@@ -26,4 +26,12 @@ export class BookingService {
   cancelBooking(bookingId: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${bookingId}`);
   }
+
+  getEveryonesBookings(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/admin/bookings`);
+  }
+
+  cancelAsAdmin(bookingId: string): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/admin/bookings/${bookingId}`, { status: "cancelled" });
+  }
 }

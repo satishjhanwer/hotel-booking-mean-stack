@@ -67,7 +67,8 @@ test("cancelling and paying only match the caller's own bookings", async () => {
   await call("POST", "/bookings/b1/pay");
   await call("POST", "/payment/b1/payment");
 
-  assert.deepEqual(res, { status: 404, body: { message: "Booking not found" } });
+  assert.deepEqual(res, { status: 404, body: { message: "Booking not found, or the stay is already over" } });
+  assert.ok((remove.mock.calls[0].arguments[0] as any).checkOutDate.$gt instanceof Date);
   for (const fn of [remove, find, update]) {
     const filter = fn.mock.calls[0].arguments[0] as any;
     assert.deepEqual([filter._id, filter.user], ["b1", "guest-id"]);

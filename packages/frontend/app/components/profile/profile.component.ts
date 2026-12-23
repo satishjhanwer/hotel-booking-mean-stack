@@ -65,6 +65,10 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  hasEnded(booking: any): boolean {
+    return new Date(booking.checkOutDate) <= new Date();
+  }
+
   cancelBooking(booking: any): void {
     if (!confirm(`Cancel your booking at ${booking.hotel?.name ?? "this hotel"}? This cannot be undone.`)) {
       return;

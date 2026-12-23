@@ -120,6 +120,50 @@
       </div>
     </div>
   </div>
+  <!-- List of Bookings -->
+  <div class="p-4 bg-white shadow-md rounded w-full">
+    <div class="bg-gray-800 text-white p-4 font-bold flex flex-row items-center justify-between">
+      <h2 class="text-xl font-bold">Bookings</h2>
+    </div>
+    <div class="p-4">
+      <div class="overflow-x-auto">
+        <table class="min-w-full table-auto border-collapse">
+          <thead>
+            <tr class="bg-gray-100">
+              <th class="border px-4 py-2">Guest</th>
+              <th class="border px-4 py-2">Hotel</th>
+              <th class="border px-4 py-2">Room</th>
+              <th class="border px-4 py-2">Check-In Date</th>
+              <th class="border px-4 py-2">Check-Out Date</th>
+              <th class="border px-4 py-2">Status</th>
+              <th class="border px-4 py-2">Payment</th>
+              <th class="border px-4 py-2">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="bookingsError">
+              <td colspan="8" class="px-4 py-3 text-center text-red-600">{{ bookingsError }}</td>
+            </tr>
+            <tr *ngIf="!bookingsError && bookings.length === 0">
+              <td colspan="8" class="px-4 py-3 text-center text-gray-500">No bookings found.</td>
+            </tr>
+            <tr *ngFor="let booking of bookings">
+              <!-- user and hotel are null once they have been deleted -->
+              <td class="border px-4 py-2">{{ booking.user?.email ?? 'Deleted user' }}</td>
+              <td class="border px-4 py-2">{{ booking.hotel?.name ?? 'Deleted hotel' }}</td>
+              <td class="border px-4 py-2">{{ booking.roomType }}</td>
+              <td class="border px-4 py-2">{{ booking.checkInDate | date }}</td>
+              <td class="border px-4 py-2">{{ booking.checkOutDate | date }}</td>
+              <td class="border px-4 py-2">{{ booking.status | titlecase }}</td>
+              <td class="border px-4 py-2">{{ booking.paymentStatus | titlecase }}</td>
+              <td class="border px-4 py-2"><a *ngIf="booking.status !== 'cancelled' && !hasEnded(booking)" href="#"
+                  (click)="$event.preventDefault(); cancelBooking(booking)" class="text-red-500 hover:underline">Cancel</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
   <!-- List of Users -->
   <div class="p-4 bg-white shadow-md rounded w-full">
     <div class="bg-gray-800 text-white p-4 font-bold flex flex-row items-center justify-between">
