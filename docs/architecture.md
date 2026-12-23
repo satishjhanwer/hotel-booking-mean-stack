@@ -34,6 +34,8 @@ A Yarn 4 workspace monorepo with two packages:
 
 The client does not use `DELETE /api/admin/bookings/:id`.
 
+`GET /api/hotels/search?query=&page=` returns `{ hotels, total }`, 10 hotels per page. `GET /api/hotels` returns all hotels as a list.
+
 ### Errors
 
 Every error is answered as `{ message }`. `HttpError` carries its own status and message, validation errors from Joi and Mongoose become 400, and Express errors keep their status (broken JSON is 400). Anything else is logged and becomes a 500 with a generic message.

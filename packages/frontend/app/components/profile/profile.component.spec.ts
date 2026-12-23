@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { BookingService } from '../../services/booking.service';
 import { HotelService } from '../../services/hotel.service';
 import { SnackbarService } from '../../services/snackbar.service';
@@ -31,12 +31,12 @@ describe('ProfileComponent', () => {
 
   it('should search by trimmed name, and list all hotels for an empty search', () => {
     const service = TestBed.inject(HotelService);
-    const search = spyOn(service, 'searchHotels').and.returnValue(of([{ id: 'h1', name: 'Harborview' }]));
+    const search = spyOn(service, 'searchHotels').and.returnValue(of({ hotels: [{ id: 'h1', name: 'Harborview' }], total: 1 }));
     const all = spyOn(service, 'getHotels').and.returnValue(of([{ name: 'Harborview' }, { name: 'Lakeside' }]));
 
     component.term.setValue('  harbor ');
     component.searchHotels();
-    expect(search).toHaveBeenCalledOnceWith('harbor', 1, 10);
+    expect(search).toHaveBeenCalledOnceWith('harbor', 1);
     expect(fixture.nativeElement.textContent).toContain('Harborview');
     expect(fixture.nativeElement.textContent).not.toContain('Lakeside');
 
@@ -45,6 +45,33 @@ describe('ProfileComponent', () => {
     expect(search).toHaveBeenCalledTimes(1);
     expect(all).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.textContent).toContain('Lakeside');
+  });
+
+  it('should add more results for the same search, until all are shown', () => {
+    const search = spyOn(TestBed.inject(HotelService), 'searchHotels').and.returnValue(of({ hotels: [{ id: 'h1', name: 'Inn 1' }], total: 2 }));
+    const more = () => [...fixture.nativeElement.querySelectorAll('button')].find((b: any) => b.textContent === 'Show More');
+    component.term.setValue('inn');
+    component.searchHotels();
+    expect(fixture.nativeElement.textContent).toContain('Showing 1 of 2 hotels matching "inn"');
+
+    component.term.setValue('typed but not searched');
+    search.and.returnValue(of({ hotels: [{ id: 'h2', name: 'Inn 2' }], total: 2 }));
+    more().click();
+    expect(search).toHaveBeenCalledWith('inn', 2);
+    expect(component.hotels.map(hotel => hotel.name)).toEqual(['Inn 1', 'Inn 2']);
+    expect(more()).toBeUndefined();
+  });
+
+  it('should ignore a slow answer to an earlier search', () => {
+    const slow = new Subject<any>();
+    const search = spyOn(TestBed.inject(HotelService), 'searchHotels').and.returnValue(slow);
+    component.term.setValue('old');
+    component.searchHotels();
+    search.and.returnValue(of({ hotels: [{ id: 'h2', name: 'New' }], total: 1 }));
+    component.term.setValue('new');
+    component.searchHotels();
+    slow.next({ hotels: [{ id: 'h1', name: 'Old' }], total: 1 });
+    expect(component.hotels.map(hotel => hotel.name)).toEqual(['New']);
   });
 
   it('should offer Pay Now and Cancel Booking only where they apply', () => {

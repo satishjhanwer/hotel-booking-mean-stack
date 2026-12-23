@@ -10,6 +10,7 @@ import errorMiddleware from "../middleware/errorMiddleware.js";
 import adminRoutes from "./admin.js";
 import authRoutes from "./auth.js";
 import bookingRoutes from "./bookings.js";
+import hotelRoutes from "./hotels.js";
 import paymentRoutes from "./payment.js";
 
 // Model calls are mocked, so these tests need no database.
@@ -27,6 +28,7 @@ app.use(express.json());
 app.use("/admin", adminRoutes);
 app.use("/auth", authRoutes);
 app.use("/bookings", bookingRoutes);
+app.use("/hotels", hotelRoutes);
 app.use("/payment", paymentRoutes);
 app.use(errorMiddleware);
 const server = app.listen(0);
@@ -212,6 +214,24 @@ test("guests can review a finished stay of their own once", async () => {
   findHotel.mock.mockImplementation((async () => null) as any);
   assert.equal((await call("POST", "/bookings/b1/review", { rating: 4 })).status, 404);
   assert.deepEqual(release.mock.calls[0].arguments, [{ _id: "b1" }, { reviewed: false }]);
+});
+
+test("hotel search is validated, escaped and paged", async () => {
+  const steps: Record<string, unknown> = {};
+  const query: any = { then: (resolve: (hotels: object[]) => void) => resolve([{ name: "H" }]) };
+  for (const step of ["select", "sort", "skip", "limit"]) query[step] = (value: unknown) => ((steps[step] = value), query);
+  const find = mock.method(Hotel, "find", (() => query) as any);
+  mock.method(Hotel, "countDocuments", (async () => 21) as any);
+
+  for (const bad of ["", "?query=", "?query=a&query=b", "?query[$ne]=a", "?query=a&page=0", "?query=a&page=x", "?query=a&page=1e9"]) {
+    assert.equal((await call("GET", "/hotels/search" + bad)).status, 400);
+  }
+  assert.equal(find.mock.callCount(), 0);
+
+  const { status, body } = await call("GET", "/hotels/search?query=.*&page=3");
+  assert.deepEqual([status, body], [200, { hotels: [{ name: "H" }], total: 21 }]);
+  assert.deepEqual(steps, { select: "-reviews", sort: "name _id", skip: 20, limit: 10 });
+  assert.equal((find.mock.calls[0].arguments[0] as any).name.test("Harborview"), false);
 });
 
 test("only admins can remove a review", async () => {

@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { HttpClient, HttpParams } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
 import { environment } from "../../environments/environment";
 
@@ -43,9 +43,7 @@ export class HotelService {
     return this.http.get(`${this.apiUrl}/${hotelId}`);
   }
 
-  searchHotels(query: string, page: number, limit: number): Observable<Hotel[]> {
-    const params = new HttpParams().set("query", query).set("page", page.toString()).set("limit", limit.toString());
-
-    return this.http.get<Hotel[]>(`${this.apiUrl}/search`, { params });
+  searchHotels(query: string, page: number): Observable<{ hotels: Hotel[]; total: number }> {
+    return this.http.get<{ hotels: Hotel[]; total: number }>(`${this.apiUrl}/search`, { params: { query, page } });
   }
 }

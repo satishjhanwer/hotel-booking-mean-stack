@@ -2,7 +2,7 @@
   <div class="bg-white shadow-md rounded p-4 w-full">
     <div class="flex justify-between items-center">
       <div class="w-1/4">
-        <input [formControl]="term" type="text" placeholder="Search Hotel"
+        <input [formControl]="term" type="text" maxlength="100" placeholder="Search Hotel"
           class="input-sm w-full border-gray-300 rounded p-2" />
       </div>
       <div class="w-1/6">
@@ -39,6 +39,10 @@
             </tr>
           </tbody>
         </table>
+      </div>
+      <div *ngIf="searched" class="mt-4 flex items-center gap-4">
+        <span role="status">Showing {{ hotels.length }} of {{ total }} hotels matching "{{ searched }}"</span>
+        <button *ngIf="hotels.length < total" type="button" (click)="showMore()">Show More</button>
       </div>
     </div>
   </div>

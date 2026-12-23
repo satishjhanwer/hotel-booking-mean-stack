@@ -1,9 +1,17 @@
 import { Router, Request, Response, NextFunction } from "express";
+import Joi from "joi";
 import Hotel from "../models/Hotel.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import HttpError from "../middleware/HttpError.js";
 
 const router = Router();
+
+const PAGE_SIZE = 10;
+
+const searchSchema = Joi.object({
+  query: Joi.string().trim().max(100).required(),
+  page: Joi.number().integer().min(1).max(1000).default(1),
+});
 
 router.get("/", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -15,21 +23,19 @@ router.get("/", authMiddleware, async (req: Request, res: Response, next: NextFu
 });
 
 router.get("/search", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  const { error, value } = searchSchema.validate(req.query);
+  if (error) return next(error);
   try {
-    const { page = "1", limit = "10", query } = req.query;
-    const parsedPage = parseInt(page as string);
-    const parsedLimit = parseInt(limit as string);
-
-    if (!query || typeof query !== "string") {
-      return next(new HttpError(400, "Invalid query parameter"));
-    }
-
-    const hotels = await Hotel.find({ name: new RegExp(RegExp.escape(query), "i") })
-      .select("-reviews")
-      .limit(parsedLimit)
-      .skip((parsedPage - 1) * parsedLimit);
-
-    res.json(hotels);
+    const filter = { name: new RegExp(RegExp.escape(value.query), "i") };
+    const [hotels, total] = await Promise.all([
+      Hotel.find(filter)
+        .select("-reviews")
+        .sort("name _id") // without a fixed order, pages could repeat or skip hotels
+        .skip((value.page - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE),
+      Hotel.countDocuments(filter),
+    ]);
+    res.json({ hotels, total });
   } catch (error) {
     next(error);
   }
