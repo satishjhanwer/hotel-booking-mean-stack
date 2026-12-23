@@ -60,16 +60,14 @@ test("registration rejects isAdmin", async () => {
 test("cancelling and paying only match the caller's own bookings", async () => {
   const none = async () => null;
   const remove = mock.method(Booking, "findOneAndDelete", none as any);
-  const find = mock.method(Booking, "findOne", none as any);
   const update = mock.method(Booking, "findOneAndUpdate", none as any);
 
   const res = await call("DELETE", "/bookings/b1");
-  await call("POST", "/bookings/b1/pay");
   await call("POST", "/payment/b1/payment");
 
   assert.deepEqual(res, { status: 404, body: { message: "Booking not found, or the stay is already over" } });
   assert.ok((remove.mock.calls[0].arguments[0] as any).checkOutDate.$gt instanceof Date);
-  for (const fn of [remove, find, update]) {
+  for (const fn of [remove, update]) {
     const filter = fn.mock.calls[0].arguments[0] as any;
     assert.deepEqual([filter._id, filter.user], ["b1", "guest-id"]);
   }
@@ -114,16 +112,12 @@ test("a booking is withdrawn when someone else took the last room at the same mo
   assert.equal(withdraw.mock.callCount(), 1);
 });
 
-test("booking status is admin only and payments need a login", async () => {
-  const update = mock.method(Booking, "findByIdAndUpdate", (async () => null) as any);
-  const status = await call("PUT", "/bookings/b1/status", { status: "confirmed" });
-  assert.equal(status.status, 403);
-  assert.equal(update.mock.callCount(), 0);
+test("editing a booking is admin only and payments need a login", async () => {
+  const find = mock.method(Booking, "findById", (async () => null) as any);
+  assert.equal((await call("PUT", "/admin/bookings/b1", { status: "confirmed" })).status, 403);
+  assert.equal(find.mock.callCount(), 0);
 
-  for (const path of ["/payment/simulate", "/payment/b1/payment"]) {
-    const res = await call("POST", path, { bookingId: "b1" }, false);
-    assert.equal(res.status, 401);
-  }
+  assert.equal((await call("POST", "/payment/b1/payment", {}, false)).status, 401);
 });
 
 test("sessions end when the password changes or the account is deleted", async () => {

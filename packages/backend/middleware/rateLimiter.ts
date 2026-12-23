@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
+import { RateLimiterMemory } from "rate-limiter-flexible";
 
 // Rate limiter for failed login attempts (the login route gives successful ones back)
 const loginLimiter = new RateLimiterMemory({

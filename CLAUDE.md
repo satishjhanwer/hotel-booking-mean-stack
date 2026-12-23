@@ -31,7 +31,7 @@ There is no linter. Settings are in `packages/backend/.env`. To test without tou
 - Never return password hashes: `.select("-password")`, also inside `populate`.
 - Never send card details to the API or store them.
 - Raise `tokenVersion` to end a user's sessions and cancel their reset links.
-- `POST /api/bookings` counts bookings again after saving, to stop double bookings. Keep that second check. Do not use `bookHotel`/`cancelHotel`, which change `roomCount`.
+- `POST /api/bookings` counts bookings again after saving, to stop double bookings. Keep that second check.
 - `booking.hotel` can be null, because hotels can be deleted.
 
 ## Frontend rules

@@ -25,13 +25,12 @@ A Yarn 4 workspace monorepo with two packages:
 | `GET /api/hotels`, `/search`, `/:id` | Logged in | List, search and show hotels |
 | `GET`, `POST /api/bookings` | Logged in | List or create your bookings |
 | `DELETE /api/bookings/:id` | Logged in | Cancel your booking |
-| `PUT /api/bookings/:id/status` | Admin | Change a booking's status |
 | `POST /api/payment/:bookingId/payment` | Logged in | Pay for your booking (simulated) |
 | `POST /api/admin/hotels`, `DELETE /api/admin/hotels/:id` | Admin | Add or delete a hotel |
 | `GET /api/admin/users`, `DELETE /api/admin/users/:id` | Admin | List or delete users |
 | `GET /api/admin/bookings`, `PUT`, `DELETE /api/admin/bookings/:id` | Admin | List, change or delete bookings |
 
-The client does not use `POST /api/payment/simulate` (fails at random 20% of the time by design), `POST /api/bookings/:id/pay`, `PUT /api/bookings/:id/status` or `DELETE /api/admin/bookings/:id`.
+The client does not use `DELETE /api/admin/bookings/:id`.
 
 ### Errors
 

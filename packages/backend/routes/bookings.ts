@@ -3,7 +3,6 @@ import { Router, Request, Response, NextFunction } from "express";
 import Joi from "joi";
 import Booking from "../models/Booking.js";
 import Hotel from "../models/Hotel.js";
-import adminMiddleware from "../middleware/adminMiddleware.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import HttpError from "../middleware/HttpError.js";
 
@@ -17,10 +16,6 @@ const bookingSchema = Joi.object({
     .greater(Joi.ref("checkInDate"))
     .required()
     .messages({ "date.greater": "Check-out must be after check-in" }),
-});
-
-const statusSchema = Joi.object({
-  status: Joi.valid("pending", "confirmed", "cancelled").required(),
 });
 
 // GET: List all bookings by the user
@@ -77,37 +72,6 @@ router.delete("/:id", authMiddleware, async (req: Request, res: Response, next: 
     });
     if (!booking) return next(new HttpError(404, "Booking not found, or the stay is already over"));
     res.json({ message: "Booking canceled" });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Pay for a booking (this would be integrated with a payment gateway like Stripe)
-router.post("/:id/pay", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const booking = await Booking.findOne({ _id: req.params.id, user: req.user.id, status: { $ne: "cancelled" } });
-    if (!booking) return next(new HttpError(404, "Booking not found"));
-
-    // Payment logic will go here (e.g., Stripe or PayPal)
-
-    booking.status = "confirmed";
-    booking.paymentStatus = "paid";
-    await booking.save();
-    res.json({ message: "Payment successful" });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Update the status of a booking (admins only, otherwise users could confirm without paying)
-router.put("/:id/status", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  const { error, value } = statusSchema.validate(req.body);
-  if (error) return next(error);
-  try {
-    const booking = await Booking.findByIdAndUpdate(req.params.id, value, { returnDocument: "after" });
-    if (!booking) return next(new HttpError(404, "Booking not found"));
-
-    res.json(booking);
   } catch (error) {
     next(error);
   }
