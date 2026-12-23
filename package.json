@@ -32,7 +32,7 @@
   },
   "homepage": "https://github.com/satishjhanwer/hotel-booking-mean-stack",
   "devDependencies": {
-    "concurrently": "^10.0.6"
+    "concurrently": "^10.1.0"
   },
   "resolutions": {
     "http-proxy-middleware": "^3.0.3",
@@ -44,7 +44,7 @@
     "qs@npm:~6.15.1": "npm:6.16.1",
     "ws@npm:~8.17.1": "npm:8.21.1"
   },
-  "packageManager": "yarn@4.18.1",
+  "packageManager": "yarn@4.19.0",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   }
