@@ -43,6 +43,20 @@ describe('AdminComponent', () => {
     expect(cancel).toHaveBeenCalledOnceWith('b1');
   });
 
+  it('should send room types, and refuse incomplete ones', () => {
+    const addHotel = spyOn(TestBed.inject(HotelService), 'addHotel').and.returnValue(of({}));
+    const hotel = { name: 'H', city: 'C', state: 'S', address: 'A', zip: '1', rate: '100', roomCount: '2' };
+    component.hotelForm.patchValue(hotel);
+    component.addRoomType();
+    component.createHotel();
+    expect(addHotel).not.toHaveBeenCalled();
+
+    component.roomTypes.at(0).setValue({ type: 'Suite', price: '200' });
+    component.createHotel();
+    expect(addHotel).toHaveBeenCalledOnceWith({ ...hotel, roomTypes: [{ type: 'Suite', price: '200' }] });
+    expect(component.roomTypes.length).toBe(0);
+  });
+
   it('should delete only after confirmation', () => {
     const deleteHotel = spyOn(TestBed.inject(HotelService), 'deleteHotel').and.returnValue(of({}));
     const deleteUser = spyOn(TestBed.inject(UserService), 'deleteUser').and.returnValue(of({}));

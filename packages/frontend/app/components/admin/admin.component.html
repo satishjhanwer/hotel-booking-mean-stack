@@ -73,6 +73,23 @@
         </div>
       </div>
 
+      <fieldset formArrayName="roomTypes" class="mt-4">
+        <legend class="text-sm font-bold">Room Types</legend>
+        <p class="text-sm text-gray-600 mb-2">Optional. Without any, guests can only book a "Standard" room at the room rate.</p>
+        <div *ngFor="let room of roomTypes.controls; let i = index" [formGroupName]="i">
+          <div class="flex items-center gap-2">
+            <input formControlName="type" type="text" placeholder="Type, for example Suite" aria-label="Room type" />
+            <input formControlName="price" type="text" placeholder="Price per night" aria-label="Price per night" />
+            <button type="button" (click)="roomTypes.removeAt(i)" [attr.aria-label]="'Remove room type ' + (i + 1)"
+              class="bg-gray-500 text-white rounded hover:bg-gray-600">Remove</button>
+          </div>
+          <div *ngIf="room.invalid && room.touched" class="text-red-500 text-xs mb-2">
+            Enter a room type and a price above 0, in whole numbers.
+          </div>
+        </div>
+        <button type="button" (click)="addRoomType()">Add Room Type</button>
+      </fieldset>
+
       <div class="mt-4 flex justify-between">
         <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Proceed</button>
         <button type="button" (click)="addHotel = false"

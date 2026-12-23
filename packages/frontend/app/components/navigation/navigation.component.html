@@ -2,9 +2,10 @@
   <div class="container mx-auto flex justify-between items-center">
     <a href="/" class="text-white text-lg font-bold">Hotel Booking</a>
     <div>
-      <a routerLink="/" class="text-white px-2 sm:px-4 whitespace-nowrap">Home</a>
+      <a routerLink="/" [class.max-sm:hidden]="isAdmin" class="text-white px-2 sm:px-4 whitespace-nowrap">Home</a>
       <a *ngIf="!isLoggedIn" routerLink="/login" class="text-white px-2 sm:px-4 whitespace-nowrap">Login</a>
       <a *ngIf="!isLoggedIn" routerLink="/register" class="text-white px-2 sm:px-4 whitespace-nowrap">Register</a>
+      <a *ngIf="isAdmin" routerLink="/admin" class="text-white px-2 sm:px-4 whitespace-nowrap">Admin</a>
       <a *ngIf="isLoggedIn" routerLink="/profile" class="text-white px-2 sm:px-4 whitespace-nowrap">Bookings</a>
       <a *ngIf="isLoggedIn" routerLink="/account" class="text-white px-2 sm:px-4 whitespace-nowrap">Account</a>
       <a *ngIf="isLoggedIn" (click)="logout()" class="text-white px-2 sm:px-4 whitespace-nowrap cursor-pointer">Logout</a>

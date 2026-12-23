@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
+import { FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
 import { UserService } from "../../services/user.service";
 import { BookingService } from "../../services/booking.service";
 import { HotelService } from "../../services/hotel.service";
@@ -41,7 +41,21 @@ export class AdminComponent implements OnInit {
       zip: ["", [Validators.required, Validators.pattern(/^[0-9]+$/)]],
       rate: ["", [Validators.required, Validators.pattern(/^[0-9]+$/)]],
       roomCount: ["", [Validators.required, Validators.pattern(/^[0-9]+$/)]],
+      roomTypes: this.fb.array([]),
     });
+  }
+
+  get roomTypes(): FormArray {
+    return this.hotelForm.get("roomTypes") as FormArray;
+  }
+
+  addRoomType(): void {
+    this.roomTypes.push(
+      this.fb.group({
+        type: ["", Validators.required],
+        price: ["", [Validators.required, Validators.pattern(/^[1-9][0-9]*$/)]],
+      })
+    );
   }
 
   ngOnInit(): void {
@@ -116,6 +130,8 @@ export class AdminComponent implements OnInit {
       this.hotelService.addHotel(this.hotelForm.value).subscribe({
         next: () => {
           this.addHotel = false;
+          this.hotelForm.reset();
+          this.roomTypes.clear();
           this.getHotels();
         },
         error: error => this.snackbar.showMessage(error.error?.message ?? "Could not add the hotel."),

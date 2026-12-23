@@ -22,7 +22,9 @@ const hotelSchema = Joi.object({
       type: Joi.string().trim().required(),
       price: Joi.number().positive().required(),
     })
-  ),
+  )
+    .unique("type")
+    .messages({ "array.unique": "Each room type can only be listed once" }),
 });
 
 const bookingUpdateSchema = Joi.object({

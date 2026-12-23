@@ -142,11 +142,13 @@ test("admin input is validated", async () => {
   const save = mock.method(Hotel.prototype, "save", async () => {});
   const hotel = { name: "H", address: "A", zip: "1", city: "C", state: "S", rate: "120", roomCount: "3" };
 
-  for (const bad of [{ rate: -5 }, { roomCount: 1.5 }, { name: " " }, { reviews: [] }]) {
+  const room = { type: "Suite", price: "200" };
+
+  for (const bad of [{ rate: -5 }, { roomCount: 1.5 }, { name: " " }, { reviews: [] }, { roomTypes: [room, room] }]) {
     assert.equal((await call("POST", "/admin/hotels", { ...hotel, ...bad })).status, 400);
   }
   assert.equal(save.mock.callCount(), 0);
-  assert.equal((await call("POST", "/admin/hotels", hotel)).status, 201);
+  assert.equal((await call("POST", "/admin/hotels", { ...hotel, roomTypes: [room] })).status, 201);
 
   for (const bad of [{}, { status: "lost" }, { user: "someone-else" }]) {
     assert.equal((await call("PUT", "/admin/bookings/b1", bad)).status, 400);

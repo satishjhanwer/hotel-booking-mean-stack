@@ -35,8 +35,9 @@ export class LoginComponent {
     this.authService.login(this.loginForm.value).subscribe({
       next: response => {
         this.snackbar.showMessage("Login successful!");
-        this.sessionService.setToken(response.token || "");
+        // Profile first: setting the token redraws the menu, which reads isAdmin from the profile
         this.sessionService.setUserProfile(response.user || null);
+        this.sessionService.setToken(response.token || "");
         if (response?.user?.isAdmin) {
           this.router.navigate(["/admin"]);
         } else {
