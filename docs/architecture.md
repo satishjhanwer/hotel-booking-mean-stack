@@ -34,7 +34,7 @@ A Yarn 4 workspace monorepo with two packages:
 
 The client does not use `DELETE /api/admin/bookings/:id`.
 
-`GET /api/hotels/search?query=&page=` returns `{ hotels, total }`, 10 hotels per page. `GET /api/hotels` returns all hotels as a list.
+`GET /api/hotels/search` takes `query` (a name), `checkInDate` with `checkOutDate`, or all three, and `page`. It returns `{ hotels, total }`, 10 hotels per page. Hotels that are full on those dates are left out. `GET /api/hotels` returns all hotels as a list.
 
 ### Errors
 

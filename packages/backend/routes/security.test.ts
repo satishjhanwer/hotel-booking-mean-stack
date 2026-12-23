@@ -234,6 +234,34 @@ test("hotel search is validated, escaped and paged", async () => {
   assert.equal((find.mock.calls[0].arguments[0] as any).name.test("Harborview"), false);
 });
 
+test("searching by dates leaves out full hotels", async () => {
+  const query: any = { then: (resolve: (hotels: object[]) => void) => resolve([]) };
+  for (const step of ["select", "sort", "skip", "limit"]) query[step] = () => query;
+  const find = mock.method(Hotel, "find", (() => query) as any);
+  mock.method(Hotel, "countDocuments", (async () => 0) as any);
+  let booked: object[] = [{ _id: "h1", count: 2 }];
+  mock.method(Booking, "aggregate", (async () => booked) as any);
+  const search = async (params: Record<string, string>) => call("GET", "/hotels/search?" + new URLSearchParams(params));
+  const message = async (params: Record<string, string>) => (await search(params)).body.message;
+
+  const bothDates = "Choose both a check-in and a check-out date";
+  assert.equal(await message({ checkInDate: day(5) }), bothDates);
+  assert.equal(await message({ checkOutDate: day(5) }), bothDates);
+  assert.equal(await message({ checkInDate: day(5), checkOutDate: day(5) }), "Check-out must be after check-in");
+  assert.equal(await message({ checkInDate: day(-3), checkOutDate: day(5) }), "Check-in cannot be in the past");
+  assert.equal(await message({}), "Enter a hotel name or dates to search for");
+  assert.equal(find.mock.callCount(), 0);
+
+  const dates = { checkInDate: day(5), checkOutDate: day(7) };
+  assert.equal((await search(dates)).status, 200);
+  assert.deepEqual(find.mock.calls[0].arguments[0], { $nor: [{ _id: "h1", roomCount: { $lte: 2 } }] });
+  booked = [];
+  await search({ ...dates, query: "inn" });
+  const filter = find.mock.calls[1].arguments[0] as any;
+  assert.deepEqual(Object.keys(filter), ["name"]);
+  assert.ok(filter.name.test("Harbor Inn"));
+});
+
 test("only admins can remove a review", async () => {
   const pull = mock.method(Hotel, "findOneAndUpdate", (async () => null) as any);
   assert.equal((await call("DELETE", "/admin/hotels/h1/reviews/r1")).status, 403);

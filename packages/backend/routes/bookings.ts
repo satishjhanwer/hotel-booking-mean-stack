@@ -5,17 +5,15 @@ import Booking from "../models/Booking.js";
 import Hotel from "../models/Hotel.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import HttpError from "../middleware/HttpError.js";
+import { stayDates } from "./stayDates.js";
 
 const router = Router();
 
 const bookingSchema = Joi.object({
   hotel: Joi.string().hex().length(24).required(),
   roomType: Joi.string().required(),
-  checkInDate: Joi.date().required(),
-  checkOutDate: Joi.date()
-    .greater(Joi.ref("checkInDate"))
-    .required()
-    .messages({ "date.greater": "Check-out must be after check-in" }),
+  checkInDate: stayDates.checkInDate.required(),
+  checkOutDate: stayDates.checkOutDate.required(),
 });
 
 const reviewSchema = Joi.object({
@@ -39,11 +37,6 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
     // stripUnknown keeps clients from setting status or paymentStatus
     const { error, value } = bookingSchema.validate(req.body, { stripUnknown: true });
     if (error) return next(error);
-
-    // 36 hours, because "today" west of UTC can still be yesterday here
-    if (value.checkInDate.getTime() < Date.now() - 36 * 60 * 60 * 1000) {
-      return next(new HttpError(400, "Check-in cannot be in the past"));
-    }
 
     const hotel = await Hotel.findById(value.hotel);
     if (!hotel) return next(new HttpError(404, "Hotel not found"));

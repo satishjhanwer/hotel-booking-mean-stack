@@ -57,13 +57,24 @@ hotelSchema.methods.addReview = async function (userId: mongoose.Types.ObjectId,
 };
 
 // Active bookings that overlap these dates
+const overlapping = (checkInDate: Date, checkOutDate: Date) => ({
+  status: { $ne: "cancelled" as const },
+  checkInDate: { $lt: checkOutDate },
+  checkOutDate: { $gt: checkInDate },
+});
+
 hotelSchema.methods.countBookings = function (checkInDate: Date, checkOutDate: Date): Promise<number> {
-  return Booking.countDocuments({
-    hotel: this._id,
-    status: { $ne: "cancelled" },
-    checkInDate: { $lt: checkOutDate },
-    checkOutDate: { $gt: checkInDate },
-  }).exec();
+  return Booking.countDocuments({ hotel: this._id, ...overlapping(checkInDate, checkOutDate) }).exec();
+};
+
+// A filter for hotels that still have a free room on these dates
+export const hasFreeRoom = async (checkInDate: Date, checkOutDate: Date) => {
+  const booked: { _id: mongoose.Types.ObjectId; count: number }[] = await Booking.aggregate([
+    { $match: overlapping(checkInDate, checkOutDate) },
+    { $group: { _id: "$hotel", count: { $sum: 1 } } },
+  ]);
+  // MongoDB refuses an empty $nor
+  return booked.length ? { $nor: booked.map(({ _id, count }) => ({ _id, roomCount: { $lte: count } })) } : {};
 };
 
 const Hotel = mongoose.model<IHotel>("Hotel", hotelSchema);

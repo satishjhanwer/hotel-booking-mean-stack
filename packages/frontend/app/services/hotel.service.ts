@@ -8,6 +8,12 @@ interface Hotel {
   name: string;
 }
 
+export interface HotelSearch {
+  query?: string;
+  checkInDate?: string;
+  checkOutDate?: string;
+}
+
 interface Booking {
   hotelId: string;
   checkInDate: string;
@@ -43,7 +49,7 @@ export class HotelService {
     return this.http.get(`${this.apiUrl}/${hotelId}`);
   }
 
-  searchHotels(query: string, page: number): Observable<{ hotels: Hotel[]; total: number }> {
-    return this.http.get<{ hotels: Hotel[]; total: number }>(`${this.apiUrl}/search`, { params: { query, page } });
+  searchHotels(search: HotelSearch, page: number): Observable<{ hotels: Hotel[]; total: number }> {
+    return this.http.get<{ hotels: Hotel[]; total: number }>(`${this.apiUrl}/search`, { params: { ...search, page } });
   }
 }

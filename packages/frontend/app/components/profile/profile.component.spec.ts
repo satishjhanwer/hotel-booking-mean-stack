@@ -36,7 +36,7 @@ describe('ProfileComponent', () => {
 
     component.term.setValue('  harbor ');
     component.searchHotels();
-    expect(search).toHaveBeenCalledOnceWith('harbor', 1);
+    expect(search).toHaveBeenCalledOnceWith({ query: 'harbor' }, 1);
     expect(fixture.nativeElement.textContent).toContain('Harborview');
     expect(fixture.nativeElement.textContent).not.toContain('Lakeside');
 
@@ -57,9 +57,25 @@ describe('ProfileComponent', () => {
     component.term.setValue('typed but not searched');
     search.and.returnValue(of({ hotels: [{ id: 'h2', name: 'Inn 2' }], total: 2 }));
     more().click();
-    expect(search).toHaveBeenCalledWith('inn', 2);
+    expect(search).toHaveBeenCalledWith({ query: 'inn' }, 2);
     expect(component.hotels.map(hotel => hotel.name)).toEqual(['Inn 1', 'Inn 2']);
     expect(more()).toBeUndefined();
+  });
+
+  it('should search by dates, and show why dates were refused', () => {
+    const message = spyOn(TestBed.inject(SnackbarService), 'showMessage');
+    const search = spyOn(TestBed.inject(HotelService), 'searchHotels').and.returnValue(of({ hotels: [], total: 0 }));
+    component.checkIn.setValue('2999-01-02');
+    component.checkOut.setValue('2999-01-05');
+    component.searchHotels();
+    expect(search).toHaveBeenCalledOnceWith({ checkInDate: '2999-01-02', checkOutDate: '2999-01-05' }, 1);
+    expect(fixture.nativeElement.querySelector('[role=status]').textContent)
+      .toBe('Showing 0 of 0 hotels with a free room from Jan 2, 2999 to Jan 5, 2999');
+
+    search.and.returnValue(throwError(() => ({ error: { message: 'Choose both dates' } })));
+    component.checkOut.setValue('');
+    component.searchHotels();
+    expect(message).toHaveBeenCalledOnceWith('Choose both dates');
   });
 
   it('should ignore a slow answer to an earlier search', () => {

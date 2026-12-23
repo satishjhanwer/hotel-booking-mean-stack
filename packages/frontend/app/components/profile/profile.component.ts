@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormControl, FormsModule, ReactiveFormsModule } from "@angular/forms";
-import { HotelService } from "../../services/hotel.service";
+import { HotelSearch, HotelService } from "../../services/hotel.service";
 import { BookingService } from "../../services/booking.service";
 import { Subscription } from "rxjs";
 import { SnackbarService } from "../../services/snackbar.service";
@@ -15,9 +15,12 @@ import { RouterModule } from "@angular/router";
 })
 export class ProfileComponent implements OnInit {
   term = new FormControl("");
+  checkIn = new FormControl("");
+  checkOut = new FormControl("");
+  today = new Date().toLocaleDateString("en-CA"); // local date as yyyy-mm-dd, the date input format
   hotels: any[] = [];
   bookings: any[] = [];
-  searched = ""; // the search that the list shows, empty when it shows all hotels
+  searched: HotelSearch | null = null; // the search that the list shows, null when it shows all hotels
   total = 0;
   private page = 1;
   private hotelsRequest?: Subscription;
@@ -39,24 +42,26 @@ export class ProfileComponent implements OnInit {
   }
 
   searchHotels(): void {
-    const searchTerm = this.term.value?.trim();
-    if (!searchTerm) {
+    const query = this.term.value?.trim();
+    const checkInDate = this.checkIn.value;
+    const checkOutDate = this.checkOut.value;
+    if (!query && !checkInDate && !checkOutDate) {
       this.getHotels();
       return;
     }
-    this.loadResults(searchTerm, 1);
+    this.loadResults({ ...(query && { query }), ...(checkInDate && { checkInDate }), ...(checkOutDate && { checkOutDate }) }, 1);
   }
 
   showMore(): void {
-    this.loadResults(this.searched, this.page + 1);
+    this.loadResults(this.searched!, this.page + 1);
   }
 
-  private loadResults(term: string, page: number): void {
+  private loadResults(search: HotelSearch, page: number): void {
     this.hotelsRequest?.unsubscribe(); // a slow earlier answer must not replace this one
-    this.hotelsRequest = this.hotelService.searchHotels(term, page).subscribe({
+    this.hotelsRequest = this.hotelService.searchHotels(search, page).subscribe({
       next: ({ hotels, total }) => {
         this.hotels = page === 1 ? hotels : [...this.hotels, ...hotels];
-        this.searched = term;
+        this.searched = search;
         this.total = total;
         this.page = page;
         this.cdr.detectChanges();
@@ -68,7 +73,7 @@ export class ProfileComponent implements OnInit {
   getHotels(): void {
     this.hotelsRequest?.unsubscribe();
     this.hotelsRequest = this.hotelService.getHotels().subscribe(hotels => {
-      this.searched = "";
+      this.searched = null;
       this.hotels = hotels;
       this.cdr.detectChanges();
     });

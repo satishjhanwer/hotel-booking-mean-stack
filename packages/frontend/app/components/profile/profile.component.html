@@ -1,11 +1,20 @@
-<div class="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
+<div class="flex flex-col items-center justify-center min-h-screen bg-gray-100 px-4 pb-4 pt-24">
   <div class="bg-white shadow-md rounded p-4 w-full">
-    <div class="flex justify-between items-center">
-      <div class="w-1/4">
-        <input [formControl]="term" type="text" maxlength="100" placeholder="Search Hotel"
+    <div class="flex flex-wrap items-end gap-4">
+      <div class="w-full sm:w-64">
+        <label for="searchName" class="block text-sm font-bold">Hotel name</label>
+        <input id="searchName" [formControl]="term" type="text" maxlength="100" placeholder="Search Hotel"
           class="input-sm w-full border-gray-300 rounded p-2" />
       </div>
-      <div class="w-1/6">
+      <div>
+        <label for="searchCheckIn" class="block text-sm font-bold">Check-in</label>
+        <input id="searchCheckIn" [formControl]="checkIn" type="date" [min]="today" />
+      </div>
+      <div>
+        <label for="searchCheckOut" class="block text-sm font-bold">Check-out</label>
+        <input id="searchCheckOut" [formControl]="checkOut" type="date" [min]="checkIn.value || today" />
+      </div>
+      <div class="mb-4">
         <button class="btn bg-blue-600 text-white w-full py-2 rounded hover:bg-blue-700" (click)="searchHotels()">
           Search
         </button>
@@ -41,7 +50,8 @@
         </table>
       </div>
       <div *ngIf="searched" class="mt-4 flex items-center gap-4">
-        <span role="status">Showing {{ hotels.length }} of {{ total }} hotels matching "{{ searched }}"</span>
+        <span role="status">Showing {{ hotels.length }} of {{ total }} hotels<ng-container *ngIf="searched.query"> matching "{{ searched.query }}"</ng-container><ng-container
+            *ngIf="searched.checkInDate"> with a free room from {{ searched.checkInDate | date }} to {{ searched.checkOutDate | date }}</ng-container></span>
         <button *ngIf="hotels.length < total" type="button" (click)="showMore()">Show More</button>
       </div>
     </div>
