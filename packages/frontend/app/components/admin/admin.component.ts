@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
 import { UserService } from "../../services/user.service";
 import { HotelService } from "../../services/hotel.service";
+import { SessionService } from "../../services/session.service";
 import { SnackbarService } from "../../services/snackbar.service";
 import { CommonModule } from "@angular/common";
 
@@ -18,12 +19,14 @@ export class AdminComponent implements OnInit {
   hotelsError = "";
   usersError = "";
   hotelForm: FormGroup;
+  ownId?: string;
 
   constructor(
     private fb: FormBuilder,
     private hotelService: HotelService,
     private userService: UserService,
     private snackbar: SnackbarService,
+    private sessionService: SessionService,
     private cdr: ChangeDetectorRef,
   ) {
     this.hotelForm = this.fb.group({
@@ -38,6 +41,7 @@ export class AdminComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.ownId = this.sessionService.getUserProfile()?.id;
     this.getHotels();
     this.getUsers();
   }
@@ -86,11 +90,23 @@ export class AdminComponent implements OnInit {
     }
   }
 
-  deleteHotel(hotelId: string): void {
-    this.hotelService.deleteHotel(hotelId).subscribe(() => this.getHotels());
+  deleteHotel(hotel: any): void {
+    if (!confirm(`Delete ${hotel.name}? This cannot be undone.`)) {
+      return;
+    }
+    this.hotelService.deleteHotel(hotel._id).subscribe({
+      next: () => this.getHotels(),
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Could not delete the hotel."),
+    });
   }
 
-  deleteUser(userId: string): void {
-    this.userService.deleteUser(userId).subscribe(() => this.getUsers());
+  deleteUser(user: any): void {
+    if (!confirm(`Delete ${user.email} and all their bookings? This cannot be undone.`)) {
+      return;
+    }
+    this.userService.deleteUser(user._id).subscribe({
+      next: () => this.getUsers(),
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Could not delete the user."),
+    });
   }
 }

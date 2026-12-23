@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { of } from 'rxjs';
+import { BookingService } from '../../services/booking.service';
 import { ProfileComponent } from './profile.component';
 
 describe('ProfileComponent', () => {
@@ -19,5 +21,16 @@ describe('ProfileComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should cancel a booking only after confirmation', () => {
+    const cancel = spyOn(TestBed.inject(BookingService), 'cancelBooking').and.returnValue(of({}) as any);
+    const ask = spyOn(window, 'confirm').and.returnValue(false);
+    component.cancelBooking({ _id: 'b1', hotel: null });
+    expect(cancel).not.toHaveBeenCalled();
+
+    ask.and.returnValue(true);
+    component.cancelBooking({ _id: 'b1', hotel: null });
+    expect(cancel).toHaveBeenCalledOnceWith('b1');
   });
 });

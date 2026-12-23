@@ -73,7 +73,7 @@
               <td class="border px-4 py-2">
                 <a *ngIf="booking.status === 'pending'" href="#" (click)="$event.preventDefault(); payBooking(booking._id)"
                   class="text-blue-500 hover:underline mr-2">Pay Now</a>
-                <a *ngIf="booking.status !== 'cancelled'" href="#" (click)="$event.preventDefault(); cancelBooking(booking._id)" class="text-red-500 hover:underline">Cancel Booking</a>
+                <a *ngIf="booking.status !== 'cancelled'" href="#" (click)="$event.preventDefault(); cancelBooking(booking)" class="text-red-500 hover:underline">Cancel Booking</a>
               </td>
             </tr>
           </tbody>

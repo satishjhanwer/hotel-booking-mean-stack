@@ -47,6 +47,14 @@ router.post("/hotels", authMiddleware, adminMiddleware, async (req: Request, res
 
 router.delete("/hotels/:id", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const active = await Booking.countDocuments({
+      hotel: req.params.id,
+      status: { $ne: "cancelled" },
+      checkOutDate: { $gt: new Date() },
+    });
+    if (active > 0) {
+      return next(new HttpError(409, `This hotel has ${active} current or upcoming booking(s), so it cannot be deleted`));
+    }
     const hotel = await Hotel.findByIdAndDelete(req.params.id);
     if (!hotel) {
       return next(new HttpError(404, "Hotel not found"));
@@ -67,6 +75,9 @@ router.get("/users", authMiddleware, adminMiddleware, async (req: Request, res: 
 });
 
 router.delete("/users/:id", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  if (req.params.id === req.user.id) {
+    return next(new HttpError(403, "You cannot delete your own account"));
+  }
   try {
     const user = await User.findByIdAndDelete(req.params.id);
 
@@ -74,6 +85,8 @@ router.delete("/users/:id", authMiddleware, adminMiddleware, async (req: Request
       return next(new HttpError(404, "User not found"));
     }
 
+    // Otherwise their bookings would keep rooms occupied
+    await Booking.deleteMany({ user: user._id });
     res.json({ message: "User deleted" });
   } catch (error) {
     next(error);

@@ -152,6 +152,25 @@ test("admin input is validated", async () => {
   }
 });
 
+test("hotels with active bookings and the admin's own account cannot be deleted", async () => {
+  signedInAs(admin);
+  const removeHotel = mock.method(Hotel, "findByIdAndDelete", (async () => ({})) as any);
+  const removeUser = mock.method(User, "findByIdAndDelete", (async () => ({ _id: "u2" })) as any);
+  const removeBookings = mock.method(Booking, "deleteMany", (async () => ({})) as any);
+  let active = 2;
+  mock.method(Booking, "countDocuments", (async () => active) as any);
+
+  assert.equal((await call("DELETE", "/admin/hotels/h1")).status, 409);
+  assert.equal(removeHotel.mock.callCount(), 0);
+  active = 0;
+  assert.equal((await call("DELETE", "/admin/hotels/h1")).status, 200);
+
+  assert.equal((await call("DELETE", "/admin/users/guest-id")).status, 403);
+  assert.equal(removeUser.mock.callCount(), 0);
+  assert.equal((await call("DELETE", "/admin/users/u2")).status, 200);
+  assert.deepEqual(removeBookings.mock.calls[0].arguments[0], { user: "u2" });
+});
+
 test("only failed logins count towards the limit", async () => {
   let valid = true;
   mock.method(User, "findOne", (async () => ({ validatePassword: () => valid, generateJWT: () => "token" })) as any);

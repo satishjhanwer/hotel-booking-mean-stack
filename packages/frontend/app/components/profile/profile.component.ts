@@ -65,9 +65,13 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  cancelBooking(bookingId: string): void {
-    this.bookingService.cancelBooking(bookingId).subscribe(() => {
-      this.getBookings();
+  cancelBooking(booking: any): void {
+    if (!confirm(`Cancel your booking at ${booking.hotel?.name ?? "this hotel"}? This cannot be undone.`)) {
+      return;
+    }
+    this.bookingService.cancelBooking(booking._id).subscribe({
+      next: () => this.getBookings(),
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Could not cancel the booking."),
     });
   }
 }
