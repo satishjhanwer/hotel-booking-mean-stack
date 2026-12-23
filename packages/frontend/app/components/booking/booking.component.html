@@ -40,6 +40,8 @@
             <li *ngFor="let review of hotel.reviews" class="border-t border-gray-300 py-3">
               <strong>{{ review.rating }} out of 5</strong>
               <span class="text-gray-600"> by {{ review.user?.firstName ?? 'a former guest' }}, {{ review.date | date }}</span>
+              <a *ngIf="isAdmin" href="#" (click)="$event.preventDefault(); removeReview(review)"
+                class="text-red-500 hover:underline ml-2">Remove</a>
               <p *ngIf="review.comment" class="whitespace-pre-line break-words">{{ review.comment }}</p>
             </li>
           </ul>

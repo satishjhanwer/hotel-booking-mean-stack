@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { SessionService } from '../../services/session.service';
 import { SnackbarService } from '../../services/snackbar.service';
 
 import { BookingComponent } from './booking.component';
@@ -100,6 +101,26 @@ describe('BookingComponent', () => {
     expect(text()).toContain('by Ann');
     expect(text()).toContain('Lovely');
     expect(text()).toContain('by a former guest');
+    expect(text()).not.toContain('Remove');
+  });
+
+  it('should let admins remove a review after confirmation', () => {
+    spyOn(TestBed.inject(SessionService), 'isAdmin').and.returnValue(true);
+    const ask = spyOn(window, 'confirm').and.returnValue(false);
+    http.expectOne(url('/hotels/h1')).flush(hotel);
+    fixture = TestBed.createComponent(BookingComponent);
+    fixture.detectChanges();
+    http.expectOne(url('/hotels/h1')).flush({ ...hotel, reviews: [{ _id: 'r1', rating: 1, comment: 'Rude', user: null }] });
+    const remove = () => [...fixture.nativeElement.querySelectorAll('a')].find((a: any) => a.textContent === 'Remove').click();
+
+    remove();
+    http.expectNone(url('/admin/hotels/h1/reviews/r1'));
+
+    ask.and.returnValue(true);
+    remove();
+    http.expectOne({ method: 'DELETE', url: url('/admin/hotels/h1/reviews/r1') }).flush({});
+    http.expectOne(url('/hotels/h1')).flush({ ...hotel, reviews: [] });
+    expect(text()).toContain('No reviews yet.');
   });
 
   it('should say so when a hotel has no reviews', () => {

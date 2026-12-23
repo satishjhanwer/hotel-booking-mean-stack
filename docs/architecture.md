@@ -28,6 +28,7 @@ A Yarn 4 workspace monorepo with two packages:
 | `POST /api/bookings/:id/review` | Logged in | Review the hotel after your stay |
 | `POST /api/payment/:bookingId/payment` | Logged in | Pay for your booking (simulated) |
 | `POST /api/admin/hotels`, `DELETE /api/admin/hotels/:id` | Admin | Add or delete a hotel |
+| `DELETE /api/admin/hotels/:id/reviews/:reviewId` | Admin | Remove a review |
 | `GET /api/admin/users`, `DELETE /api/admin/users/:id` | Admin | List or delete users |
 | `GET /api/admin/bookings`, `PUT`, `DELETE /api/admin/bookings/:id` | Admin | List, change or delete bookings |
 

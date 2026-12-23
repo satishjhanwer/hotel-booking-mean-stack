@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { catchError, map, of, switchMap } from "rxjs";
 import { HotelService } from "../../services/hotel.service";
 import { BookingService } from "../../services/booking.service";
+import { SessionService } from "../../services/session.service";
 import { SnackbarService } from "../../services/snackbar.service";
 
 @Component({
@@ -27,6 +28,7 @@ export class BookingComponent implements OnInit {
   today = new Date().toLocaleDateString("en-CA"); // local date as yyyy-mm-dd, the date input format
   years = [...Array(10).keys()].map(i => i + this.currentYear);
   months = [...Array(12).keys()].map(i => new Date(0, i).toLocaleString("en", { month: "long" }));
+  isAdmin = inject(SessionService).isAdmin();
   private route = inject(ActivatedRoute);
 
   constructor(
@@ -90,6 +92,19 @@ export class BookingComponent implements OnInit {
       // Hotels added from the admin page have no room types
       this.roomTypes = data.roomTypes?.length ? data.roomTypes : [{ type: "Standard", price: data.rate }];
       this.cdr.detectChanges();
+    });
+  }
+
+  removeReview(review: any): void {
+    if (!confirm(`Remove the review by ${review.user?.firstName ?? "a former guest"}? This cannot be undone.`)) {
+      return;
+    }
+    this.hotelService.removeReview(this.hotel._id, review._id).subscribe({
+      next: () => {
+        this.snackbar.showMessage("Review removed.");
+        this.loadHotelDetails(this.hotel._id);
+      },
+      error: error => this.snackbar.showMessage(error.error?.message ?? "Could not remove the review."),
     });
   }
 

@@ -45,6 +45,7 @@ Admins can do everything guests can, and also have an admin page.
 
 - **Hotels**: add a hotel with its rate, room count and optional room types, or delete one. A hotel with current or upcoming bookings cannot be deleted.
 - **Bookings**: see everyone's bookings, latest check-in first, and cancel current or upcoming ones.
+- **Reviews**: remove a review from its hotel page. The guest cannot review that stay again.
 - **Users**: see all users, or delete one together with their bookings. Admins cannot delete their own account.
 - Every deletion and cancellation asks for confirmation first.
 
@@ -65,4 +66,4 @@ The project is not ready to go live.
 - Attempt limits are kept in memory, so they reset when the API restarts.
 - All room types of a hotel share one room count.
 - Hotels cannot be edited after they are added.
-- Reviews cannot be edited or removed, not even by admins.
+- Reviews cannot be edited.

@@ -31,6 +31,10 @@ export class HotelService {
     return this.http.delete(`${this.adminAPIUrl}/${hotelId}`);
   }
 
+  removeReview(hotelId: string, reviewId: string): Observable<any> {
+    return this.http.delete(`${this.adminAPIUrl}/${hotelId}/reviews/${reviewId}`);
+  }
+
   getHotels(): Observable<any> {
     return this.http.get(this.apiUrl);
   }

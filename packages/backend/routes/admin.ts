@@ -67,6 +67,18 @@ router.delete("/hotels/:id", authMiddleware, adminMiddleware, async (req: Reques
   }
 });
 
+// The booking stays marked as reviewed, so the guest cannot post the review again
+router.delete("/hotels/:id/reviews/:reviewId", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id, reviewId } = req.params;
+    const hotel = await Hotel.findOneAndUpdate({ _id: id, "reviews._id": reviewId }, { $pull: { reviews: { _id: reviewId } } });
+    if (!hotel) return next(new HttpError(404, "Review not found"));
+    res.json({ message: "Review removed" });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get("/users", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const users = await User.find().select("-password");

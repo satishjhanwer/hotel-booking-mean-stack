@@ -214,6 +214,18 @@ test("guests can review a finished stay of their own once", async () => {
   assert.deepEqual(release.mock.calls[0].arguments, [{ _id: "b1" }, { reviewed: false }]);
 });
 
+test("only admins can remove a review", async () => {
+  const pull = mock.method(Hotel, "findOneAndUpdate", (async () => null) as any);
+  assert.equal((await call("DELETE", "/admin/hotels/h1/reviews/r1")).status, 403);
+  assert.equal(pull.mock.callCount(), 0);
+
+  signedInAs(admin);
+  assert.equal((await call("DELETE", "/admin/hotels/h1/reviews/r1")).status, 404);
+  pull.mock.mockImplementation((async () => ({})) as any);
+  assert.equal((await call("DELETE", "/admin/hotels/h1/reviews/r1")).status, 200);
+  assert.deepEqual(pull.mock.calls[1].arguments, [{ _id: "h1", "reviews._id": "r1" }, { $pull: { reviews: { _id: "r1" } } }]);
+});
+
 test("hotels with active bookings and the admin's own account cannot be deleted", async () => {
   signedInAs(admin);
   const removeHotel = mock.method(Hotel, "findByIdAndDelete", (async () => ({})) as any);
