@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import HttpError from "./HttpError";
+import HttpError from "./HttpError.js";
 
 interface AuthenticatedRequest extends Request {
   user?: { isAdmin: boolean };

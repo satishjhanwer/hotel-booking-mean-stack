@@ -1,11 +1,11 @@
 import { setTimeout } from "node:timers/promises";
 import { Router, Request, Response, NextFunction } from "express";
 import Joi from "joi";
-import Booking from "../models/Booking";
-import Hotel from "../models/Hotel";
-import adminMiddleware from "../middleware/adminMiddleware";
-import authMiddleware from "../middleware/authMiddleware";
-import HttpError from "../middleware/HttpError";
+import Booking from "../models/Booking.js";
+import Hotel from "../models/Hotel.js";
+import adminMiddleware from "../middleware/adminMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+import HttpError from "../middleware/HttpError.js";
 
 const router = Router();
 

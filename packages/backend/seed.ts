@@ -1,9 +1,9 @@
 import { config } from "dotenv";
 import mongoose from "mongoose";
 import { fileURLToPath } from "node:url";
-import Booking from "./models/Booking";
-import Hotel from "./models/Hotel";
-import User from "./models/User";
+import Booking from "./models/Booking.js";
+import Hotel from "./models/Hotel.js";
+import User from "./models/User.js";
 
 config({ path: fileURLToPath(new URL("./.env", import.meta.url)) });
 

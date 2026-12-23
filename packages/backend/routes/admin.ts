@@ -1,11 +1,11 @@
 import { Router, Request, Response, NextFunction } from "express";
 import Joi from "joi";
-import Booking from "../models/Booking";
-import adminMiddleware from "../middleware/adminMiddleware";
-import authMiddleware from "../middleware/authMiddleware";
-import Hotel from "../models/Hotel";
-import User from "../models/User";
-import HttpError from "../middleware/HttpError";
+import Booking from "../models/Booking.js";
+import adminMiddleware from "../middleware/adminMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+import Hotel from "../models/Hotel.js";
+import User from "../models/User.js";
+import HttpError from "../middleware/HttpError.js";
 
 const router = Router();
 

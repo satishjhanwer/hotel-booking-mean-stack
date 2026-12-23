@@ -1,13 +1,13 @@
 import cors from "cors";
 import express from "express";
 import mongoose from "mongoose";
-import authRoutes from "./routes/auth";
-import userRoutes from "./routes/user";
-import adminRoutes from "./routes/admin";
-import hotelRoutes from "./routes/hotels";
-import paymentRoutes from "./routes/payment";
-import bookingRoutes from "./routes/bookings";
-import errorMiddleware from "./middleware/errorMiddleware";
+import authRoutes from "./routes/auth.js";
+import userRoutes from "./routes/user.js";
+import adminRoutes from "./routes/admin.js";
+import hotelRoutes from "./routes/hotels.js";
+import paymentRoutes from "./routes/payment.js";
+import bookingRoutes from "./routes/bookings.js";
+import errorMiddleware from "./middleware/errorMiddleware.js";
 
 import { config } from "dotenv";
 

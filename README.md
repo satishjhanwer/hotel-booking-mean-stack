@@ -58,6 +58,7 @@ Run these from the repository root:
 | `yarn seed` | Add sample hotels, accounts, and bookings to MongoDB, and reset the sample bookings |
 | `yarn workspace backend dev` | Start only the backend in development mode |
 | `yarn workspace backend build` | Compile the backend TypeScript |
+| `yarn workspace backend start:prod` | Run the compiled backend with plain Node (build first) |
 | `yarn workspace backend test` | Run the backend tests (no database needed) |
 | `yarn workspace frontend start` | Start only the Angular development server |
 | `yarn workspace frontend build` | Build the Angular frontend |

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import User from "../models/User";
-import HttpError from "./HttpError";
+import User from "../models/User.js";
+import HttpError from "./HttpError.js";
 
 const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const token = req.headers["authorization"];

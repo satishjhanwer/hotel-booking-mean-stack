@@ -3,14 +3,14 @@ import { AddressInfo } from "node:net";
 import { after, afterEach, beforeEach, mock, test } from "node:test";
 import express from "express";
 import jwt from "jsonwebtoken";
-import Booking from "../models/Booking";
-import Hotel from "../models/Hotel";
-import User from "../models/User";
-import errorMiddleware from "../middleware/errorMiddleware";
-import adminRoutes from "./admin";
-import authRoutes from "./auth";
-import bookingRoutes from "./bookings";
-import paymentRoutes from "./payment";
+import Booking from "../models/Booking.js";
+import Hotel from "../models/Hotel.js";
+import User from "../models/User.js";
+import errorMiddleware from "../middleware/errorMiddleware.js";
+import adminRoutes from "./admin.js";
+import authRoutes from "./auth.js";
+import bookingRoutes from "./bookings.js";
+import paymentRoutes from "./payment.js";
 
 // Model calls are mocked, so these tests need no database.
 process.env.JWT_SECRET = "test-secret";

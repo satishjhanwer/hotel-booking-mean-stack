@@ -1,8 +1,8 @@
 import { Router, Request, Response, NextFunction } from "express";
 import Joi from "joi";
-import User from "../models/User";
-import authMiddleware from "../middleware/authMiddleware";
-import HttpError from "../middleware/HttpError";
+import User from "../models/User.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+import HttpError from "../middleware/HttpError.js";
 
 const router = Router();
 

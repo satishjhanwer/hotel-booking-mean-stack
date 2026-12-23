@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc",
     "start": "yarn dev",
+    "start:prod": "node ../../dist/backend/app.js",
     "dev": "tsx app.ts",
     "seed": "tsx seed.ts",
     "test": "tsx --test routes/*.test.ts"

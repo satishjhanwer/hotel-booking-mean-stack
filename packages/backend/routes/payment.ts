@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
-import Booking from "../models/Booking";
-import authMiddleware from "../middleware/authMiddleware";
-import HttpError from "../middleware/HttpError";
+import Booking from "../models/Booking.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+import HttpError from "../middleware/HttpError.js";
 
 const router = Router();
 

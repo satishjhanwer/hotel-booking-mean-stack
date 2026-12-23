@@ -1,5 +1,5 @@
 import mongoose, { Document, Schema } from "mongoose";
-import Booking from "./Booking";
+import Booking from "./Booking.js";
 
 interface IRoomType {
   type: string;

@@ -1,9 +1,9 @@
 import { Router, Request, Response, NextFunction } from "express";
 import Joi from "joi";
-import User from "../models/User";
-import authMiddleware from "../middleware/authMiddleware";
-import { rateLimiterMiddleware, loginLimiter, registerLimiter } from "../middleware/rateLimiter";
-import HttpError from "../middleware/HttpError";
+import User from "../models/User.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+import { rateLimiterMiddleware, loginLimiter, registerLimiter } from "../middleware/rateLimiter.js";
+import HttpError from "../middleware/HttpError.js";
 
 const router = Router();
 
