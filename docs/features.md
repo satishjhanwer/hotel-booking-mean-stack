@@ -58,7 +58,7 @@ Admins can do everything guests can, and also have an admin page.
 
 ## Known limits
 
-The project is not ready to go live.
+The project is not ready to go live. What must change first is in [pending.md](pending.md).
 
 - The frontend only calls `localhost:3000`, and the API only accepts requests from `localhost:4200`.
 - Password reset links are not emailed.

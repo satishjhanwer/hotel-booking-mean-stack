@@ -8,6 +8,7 @@ Guests can search hotels, book and pay (simulated), and manage their bookings. A
 
 - [Features](docs/features.md): what the app does, and its known limits
 - [Architecture](docs/architecture.md): how it works, API routes, and pages
+- [Pending](docs/pending.md): what must change before going live
 
 ## Stack
 

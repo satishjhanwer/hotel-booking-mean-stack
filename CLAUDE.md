@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Hotel booking app: Angular 22 client and Express 5 / Mongoose 9 API in a Yarn 4 monorepo. Needs Node 26+ and MongoDB.
 
-Read when needed: `docs/architecture.md` (how it works, API routes), `docs/features.md` (what it does), `task.md` (open work). Update them when behavior changes.
+Read when needed: `docs/architecture.md` (how it works, API routes), `docs/features.md` (what it does), `task.md` (open work), `docs/pending.md` (needed before going live). Update them when behavior changes.
 
 ## Commands
 
