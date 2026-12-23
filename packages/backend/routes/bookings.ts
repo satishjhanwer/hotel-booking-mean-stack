@@ -18,10 +18,15 @@ const bookingSchema = Joi.object({
     .messages({ "date.greater": "Check-out must be after check-in" }),
 });
 
+const reviewSchema = Joi.object({
+  rating: Joi.number().integer().min(1).max(5).required(),
+  comment: Joi.string().trim().max(1000).allow(""),
+});
+
 // GET: List all bookings by the user
 router.get("/", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const bookings = await Booking.find({ user: req.user.id }).populate("hotel");
+    const bookings = await Booking.find({ user: req.user.id }).populate("hotel", "-reviews");
     res.json(bookings);
   } catch (error) {
     next(error);
@@ -72,6 +77,38 @@ router.delete("/:id", authMiddleware, async (req: Request, res: Response, next: 
     });
     if (!booking) return next(new HttpError(404, "Booking not found, or the stay is already over"));
     res.json({ message: "Booking canceled" });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST: Review the hotel after a stay, once per booking
+router.post("/:id/review", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  const { error, value } = reviewSchema.validate(req.body);
+  if (error) return next(error);
+  try {
+    // Marking the booking first means that simultaneous requests cannot add two reviews
+    const booking = await Booking.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        user: req.user.id,
+        status: "confirmed",
+        checkOutDate: { $lte: new Date() },
+        reviewed: { $ne: true },
+      },
+      { reviewed: true }
+    );
+    if (!booking) return next(new HttpError(404, "You can only review a finished stay, and only once"));
+
+    try {
+      const hotel = await Hotel.findById(booking.hotel);
+      if (!hotel) throw new HttpError(404, "This hotel is no longer listed");
+      await hotel.addReview(req.user.id, value.rating, value.comment);
+    } catch (error) {
+      await Booking.updateOne({ _id: booking._id }, { reviewed: false }); // so the guest can try again
+      throw error;
+    }
+    res.status(201).json({ message: "Review added" });
   } catch (error) {
     next(error);
   }

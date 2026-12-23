@@ -27,6 +27,10 @@ export class BookingService {
     return this.http.delete(`${this.apiUrl}/${bookingId}`);
   }
 
+  reviewStay(bookingId: string, review: { rating: number; comment: string }): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${bookingId}/review`, review);
+  }
+
   getEveryonesBookings(): Observable<any> {
     return this.http.get(`${environment.apiUrl}/admin/bookings`);
   }

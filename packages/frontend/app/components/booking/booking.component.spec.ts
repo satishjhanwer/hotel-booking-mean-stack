@@ -93,6 +93,20 @@ describe('BookingComponent', () => {
     expect(text()).toContain('$300.00');
   });
 
+  it('should show the reviews and their average', () => {
+    const reviews = [{ rating: 5, comment: 'Lovely', user: { firstName: 'Ann' } }, { rating: 2, user: null }];
+    http.expectOne(url('/hotels/h1')).flush({ ...hotel, reviews });
+    expect(text()).toContain('3.5 out of 5');
+    expect(text()).toContain('by Ann');
+    expect(text()).toContain('Lovely');
+    expect(text()).toContain('by a former guest');
+  });
+
+  it('should say so when a hotel has no reviews', () => {
+    http.expectOne(url('/hotels/h1')).flush(hotel);
+    expect(text()).toContain('No reviews yet.');
+  });
+
   it('should refuse past and reversed dates', () => {
     open();
     const errorFor = (dates: object) => {

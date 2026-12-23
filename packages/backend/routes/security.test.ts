@@ -188,6 +188,32 @@ test("an admin cannot overbook a hotel by moving or restoring a booking", async 
   assert.equal(findHotel.mock.callCount(), checks);
 });
 
+test("guests can review a finished stay of their own once", async () => {
+  const claim = mock.method(Booking, "findOneAndUpdate", (async () => null) as any);
+  for (const bad of [{}, { rating: 0 }, { rating: 6 }, { rating: 4.5 }, { rating: 5, comment: "x".repeat(1001) }, { rating: 5, user: "u2" }]) {
+    assert.equal((await call("POST", "/bookings/b1/review", bad)).status, 400);
+  }
+  assert.equal(claim.mock.callCount(), 0);
+
+  assert.equal((await call("POST", "/bookings/b1/review", { rating: 5 })).status, 404);
+  const { checkOutDate, ...filter } = claim.mock.calls[0].arguments[0] as any;
+  assert.deepEqual(filter, { _id: "b1", user: "guest-id", status: "confirmed", reviewed: { $ne: true } });
+  assert.ok(checkOutDate.$lte <= new Date());
+
+  claim.mock.mockImplementation((async () => ({ _id: "b1", hotel: "h1" })) as any);
+  const release = mock.method(Booking, "updateOne", (async () => {}) as any);
+  const addReview = mock.fn(async (..._args: unknown[]) => {});
+  const findHotel = mock.method(Hotel, "findById", (async () => ({ addReview })) as any);
+  assert.equal((await call("POST", "/bookings/b1/review", { rating: 4, comment: " Nice " })).status, 201);
+  assert.deepEqual(addReview.mock.calls[0].arguments, ["guest-id", 4, "Nice"]);
+  assert.equal(release.mock.callCount(), 0);
+
+  // A review that could not be saved can be tried again
+  findHotel.mock.mockImplementation((async () => null) as any);
+  assert.equal((await call("POST", "/bookings/b1/review", { rating: 4 })).status, 404);
+  assert.deepEqual(release.mock.calls[0].arguments, [{ _id: "b1" }, { reviewed: false }]);
+});
+
 test("hotels with active bookings and the admin's own account cannot be deleted", async () => {
   signedInAs(admin);
   const removeHotel = mock.method(Hotel, "findByIdAndDelete", (async () => ({})) as any);

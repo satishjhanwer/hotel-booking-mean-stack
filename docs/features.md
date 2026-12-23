@@ -20,6 +20,7 @@ Everything here needs a login.
 - Hotels without room types offer a "Standard" room at the base rate.
 - Check-in cannot be in the past, and check-out must be after check-in. You can check in on the day another guest checks out.
 - A booking is refused when no room is free for those dates, also when several people try to book the last room at the same moment.
+- The hotel page shows the **guest reviews** and their average rating.
 
 ### Payment
 
@@ -31,6 +32,7 @@ Everything here needs a login.
 - See all bookings with dates, status and confirmation number.
 - **Cancel** a booking after a confirmation, until the stay is over. Past stays remain in the list.
 - Bookings that an admin cancelled stay in the list as "Cancelled". Past bookings of a deleted hotel show "Hotel no longer listed".
+- **Review** the hotel after a confirmed stay is over, once per booking: a rating from 1 to 5 and an optional comment. Other guests see it with your first name.
 
 ### Account
 
@@ -63,4 +65,4 @@ The project is not ready to go live.
 - Attempt limits are kept in memory, so they reset when the API restarts.
 - All room types of a hotel share one room count.
 - Hotels cannot be edited after they are added.
-- There are no guest reviews: the database has a place for them, but no page or API uses it.
+- Reviews cannot be edited or removed, not even by admins.

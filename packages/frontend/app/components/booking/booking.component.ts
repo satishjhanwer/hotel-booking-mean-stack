@@ -80,6 +80,10 @@ export class BookingComponent implements OnInit {
     return price * this.nights;
   }
 
+  get averageRating(): number {
+    return this.hotel.reviews.reduce((sum: number, review: any) => sum + review.rating, 0) / this.hotel.reviews.length;
+  }
+
   loadHotelDetails(hotelId: string): void {
     this.hotelService.getHotelDetails(hotelId).subscribe((data: any) => {
       this.hotel = data;

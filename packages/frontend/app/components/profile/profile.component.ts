@@ -16,6 +16,10 @@ export class ProfileComponent implements OnInit {
   term = new FormControl("");
   hotels: any[] = [];
   bookings: any[] = [];
+  reviewing: any = null; // the booking whose review form is open
+  submitting = false;
+  rating = new FormControl(5, { nonNullable: true });
+  comment = new FormControl("", { nonNullable: true });
 
   constructor(
     private hotelService: HotelService,
@@ -67,6 +71,33 @@ export class ProfileComponent implements OnInit {
 
   hasEnded(booking: any): boolean {
     return new Date(booking.checkOutDate) <= new Date();
+  }
+
+  canReview(booking: any): boolean {
+    return booking.status === "confirmed" && !!booking.hotel && !booking.reviewed && this.hasEnded(booking);
+  }
+
+  openReview(booking: any): void {
+    this.rating.reset();
+    this.comment.reset();
+    this.reviewing = booking;
+  }
+
+  submitReview(): void {
+    this.submitting = true;
+    this.bookingService.reviewStay(this.reviewing._id, { rating: this.rating.value, comment: this.comment.value }).subscribe({
+      next: () => {
+        this.submitting = false;
+        this.reviewing = null;
+        this.snackbar.showMessage("Thank you for your review!");
+        this.getBookings();
+      },
+      error: error => {
+        this.submitting = false;
+        this.snackbar.showMessage(error.error?.message ?? "Could not save your review. Please try again.");
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   cancelBooking(booking: any): void {

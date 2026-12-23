@@ -58,6 +58,34 @@ describe('ProfileComponent', () => {
     expect(actions).toEqual([['Pay Now', 'Cancel Booking'], ['Cancel Booking'], [], []]);
   });
 
+  it('should offer a review once per finished stay, and send it', () => {
+    const service = TestBed.inject(BookingService);
+    const message = spyOn(TestBed.inject(SnackbarService), 'showMessage');
+    const stay = { _id: 'b1', status: 'confirmed', checkOutDate: '2000-01-01', hotel: { name: 'Lakeside' } };
+    spyOn(service, 'getAllBookings').and.returnValue(
+      of([stay, { ...stay, reviewed: true }, { ...stay, status: 'pending' }, { ...stay, checkOutDate: '2999-01-01' }, { ...stay, hotel: null }])
+    );
+    component.getBookings();
+    const links = () => [...fixture.nativeElement.querySelectorAll('a')].filter((a: any) => a.textContent === 'Write Review') as HTMLElement[];
+    expect(links().length).toBe(1);
+
+    links()[0].click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('form').textContent).toContain('Review your stay at Lakeside');
+    component.rating.setValue(4);
+    component.comment.setValue('Nice');
+
+    const send = spyOn(service, 'reviewStay').and.returnValue(throwError(() => ({ error: { message: 'Not now' } })));
+    component.submitReview();
+    expect(message).toHaveBeenCalledWith('Not now');
+    expect(component.reviewing).toBe(stay);
+
+    send.and.returnValue(of({}));
+    component.submitReview();
+    expect(send).toHaveBeenCalledWith('b1', { rating: 4, comment: 'Nice' });
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+  });
+
   it('should pay a pending booking, and show why a payment failed', () => {
     const service = TestBed.inject(BookingService);
     const message = spyOn(TestBed.inject(SnackbarService), 'showMessage');

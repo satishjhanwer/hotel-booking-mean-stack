@@ -8,6 +8,7 @@ interface IBooking extends Document {
   user: mongoose.Types.ObjectId;
   paymentStatus: "pending" | "paid";
   status: "pending" | "confirmed" | "cancelled";
+  reviewed: boolean;
 }
 
 const bookingSchema: Schema = new Schema<IBooking>({
@@ -26,6 +27,7 @@ const bookingSchema: Schema = new Schema<IBooking>({
     enum: ["pending", "confirmed", "cancelled"],
     default: "pending",
   },
+  reviewed: { type: Boolean, default: false },
 });
 
 export const Booking = mongoose.model<IBooking>("Booking", bookingSchema);

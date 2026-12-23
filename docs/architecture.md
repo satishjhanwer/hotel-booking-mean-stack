@@ -25,6 +25,7 @@ A Yarn 4 workspace monorepo with two packages:
 | `GET /api/hotels`, `/search`, `/:id` | Logged in | List, search and show hotels |
 | `GET`, `POST /api/bookings` | Logged in | List or create your bookings |
 | `DELETE /api/bookings/:id` | Logged in | Cancel your booking |
+| `POST /api/bookings/:id/review` | Logged in | Review the hotel after your stay |
 | `POST /api/payment/:bookingId/payment` | Logged in | Pay for your booking (simulated) |
 | `POST /api/admin/hotels`, `DELETE /api/admin/hotels/:id` | Admin | Add or delete a hotel |
 | `GET /api/admin/users`, `DELETE /api/admin/users/:id` | Admin | List or delete users |
@@ -52,7 +53,8 @@ The reset link holds a JWT that is valid for 1 hour and signed with a separate k
 - The client creates the booking first and then pays for it. If payment fails, the booking stays `pending`.
 - A guest cancelling deletes the booking. An admin cancelling sets its status to `cancelled`.
 - The total (room type price x nights) is worked out in the client and is not stored.
-- Deleting a user deletes their bookings. Deleting a hotel keeps its past bookings, so `booking.hotel` can be null.
+- Reviews are stored in the hotel, and `booking.reviewed` allows only one per booking. The booking is marked first, and unmarked if saving the review fails. Only `GET /api/hotels/:id` returns reviews, with the first name of each guest.
+- Deleting a user deletes their bookings. Their reviews stay, shown as "a former guest". Deleting a hotel keeps its past bookings, so `booking.hotel` can be null.
 
 ## Frontend
 

@@ -74,11 +74,24 @@
                 <a *ngIf="booking.status === 'pending'" href="#" (click)="$event.preventDefault(); payBooking(booking._id)"
                   class="text-blue-500 hover:underline mr-2">Pay Now</a>
                 <a *ngIf="booking.status !== 'cancelled' && !hasEnded(booking)" href="#" (click)="$event.preventDefault(); cancelBooking(booking)" class="text-red-500 hover:underline">Cancel Booking</a>
+                <a *ngIf="canReview(booking)" href="#" (click)="$event.preventDefault(); openReview(booking)" class="text-blue-500 hover:underline">Write Review</a>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
+      <form *ngIf="reviewing" (ngSubmit)="submitReview()" class="mt-6 max-w-xl">
+        <h2 class="text-xl font-bold mb-4">Review your stay at {{ reviewing.hotel.name }}</h2>
+        <label for="rating" class="block text-sm font-bold">Rating</label>
+        <select id="rating" [formControl]="rating">
+          <option *ngFor="let stars of [5, 4, 3, 2, 1]" [ngValue]="stars">{{ stars }} out of 5</option>
+        </select>
+        <label for="comment" class="block text-sm font-bold mb-2">Comment (optional)</label>
+        <textarea id="comment" [formControl]="comment" rows="4" maxlength="1000"
+          class="border border-gray-300 p-2 w-full rounded mb-4"></textarea>
+        <button type="submit" [disabled]="submitting" class="mr-2">Submit Review</button>
+        <button type="button" (click)="reviewing = null">Close</button>
+      </form>
     </div>
   </div>
 </div>

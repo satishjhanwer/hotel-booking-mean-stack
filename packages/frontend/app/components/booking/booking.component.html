@@ -30,6 +30,21 @@
           Back To Search
         </button>
       </div>
+      <div class="mt-6" *ngIf="hotel">
+        <h3 class="text-xl font-semibold mb-2">Guest Reviews</h3>
+        <p *ngIf="!hotel.reviews?.length" class="text-gray-600">No reviews yet.</p>
+        <ng-container *ngIf="hotel.reviews?.length">
+          <p class="mb-4"><strong>{{ averageRating | number: '1.1-1' }} out of 5</strong> from {{ hotel.reviews.length }} review(s)</p>
+          <ul>
+            <!-- user is null once the account has been deleted -->
+            <li *ngFor="let review of hotel.reviews" class="border-t border-gray-300 py-3">
+              <strong>{{ review.rating }} out of 5</strong>
+              <span class="text-gray-600"> by {{ review.user?.firstName ?? 'a former guest' }}, {{ review.date | date }}</span>
+              <p *ngIf="review.comment" class="whitespace-pre-line break-words">{{ review.comment }}</p>
+            </li>
+          </ul>
+        </ng-container>
+      </div>
     </div>
   </div>
 

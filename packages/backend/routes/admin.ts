@@ -97,7 +97,7 @@ router.delete("/users/:id", authMiddleware, adminMiddleware, async (req: Request
 
 router.get("/bookings", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const bookings = await Booking.find().sort("-checkInDate").populate([{ path: "user", select: "-password" }, { path: "hotel" }]);
+    const bookings = await Booking.find().sort("-checkInDate").populate([{ path: "user", select: "-password" }, { path: "hotel", select: "-reviews" }]);
     res.json(bookings);
   } catch (error) {
     next(error);
