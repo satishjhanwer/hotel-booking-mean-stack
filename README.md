@@ -48,6 +48,8 @@ Install a supported Node.js version, Yarn 4.19.0, and a running MongoDB instance
 
    Angular runs at [http://localhost:4200](http://localhost:4200), and the API runs at [http://localhost:3000](http://localhost:3000).
 
+To reset a forgotten password locally, use "Forgot your password?" on the login page and open the link that the backend prints in its console. No email is sent, and this is switched off in `start:prod`.
+
 ## Workspace commands
 
 Run these from the repository root:

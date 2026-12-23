@@ -211,10 +211,10 @@ test("a reset link changes the password once and is no login token", async () =>
 test("reset links are not printed in production", async () => {
   const log = mock.method(console, "log", () => {});
   process.env.NODE_ENV = "production";
-  mock.method(console, "error", () => {});
-  const { status } = await call("POST", "/auth/forgot-password", { email: "a@example.com" }, false);
+  const { status, body } = await call("POST", "/auth/forgot-password", { email: "a@example.com" }, false);
   delete process.env.NODE_ENV;
   assert.equal(status, 503);
+  assert.equal(body.message, "Password reset is not available yet");
   assert.equal(log.mock.callCount(), 0);
 });
 
