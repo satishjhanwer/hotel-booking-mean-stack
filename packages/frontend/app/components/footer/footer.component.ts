@@ -7,5 +7,5 @@ import { Component } from '@angular/core';
     styleUrl: './footer.component.scss'
 })
 export class FooterComponent {
-
+  year = new Date().getFullYear();
 }

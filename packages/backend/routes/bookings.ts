@@ -40,6 +40,7 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
 
     const hotel = await Hotel.findById(value.hotel);
     if (!hotel) return next(new HttpError(404, "Hotel not found"));
+    if (!hotel.hasRoomType(value.roomType)) return next(new HttpError(400, "This hotel does not have that room type"));
     // Simultaneous requests can all see the last room as free. So count again after saving, and withdraw
     // the booking if there are now too many. The random wait lets one of the competing requests win.
     for (let attempt = 0; attempt < 5; attempt++) {

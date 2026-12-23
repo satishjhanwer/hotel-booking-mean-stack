@@ -1,0 +1,24 @@
+name: Checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # Node no longer comes with Corepack, which installs the Yarn version from package.json
+      - run: npm install --global corepack && corepack enable
+      - run: yarn install --immutable
+      - run: yarn workspace backend build
+      - run: yarn workspace backend test
+      - run: yarn workspace frontend build
+      - run: yarn workspace frontend test --watch=false --browsers=ChromeHeadless

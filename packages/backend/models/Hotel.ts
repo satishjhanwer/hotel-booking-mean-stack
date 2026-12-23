@@ -25,6 +25,7 @@ interface IHotel extends Document {
   reviews: IReview[];
   addReview(userId: mongoose.Types.ObjectId, rating: number, comment?: string): Promise<void>;
   countBookings(checkInDate: Date, checkOutDate: Date): Promise<number>;
+  hasRoomType(type: string): boolean;
 }
 
 const hotelSchema: Schema<IHotel> = new Schema<IHotel>({
@@ -65,6 +66,11 @@ const overlapping = (checkInDate: Date, checkOutDate: Date) => ({
 
 hotelSchema.methods.countBookings = function (checkInDate: Date, checkOutDate: Date): Promise<number> {
   return Booking.countDocuments({ hotel: this._id, ...overlapping(checkInDate, checkOutDate) }).exec();
+};
+
+// Hotels without room types offer a "Standard" room
+hotelSchema.methods.hasRoomType = function (type: string): boolean {
+  return this.roomTypes.length ? this.roomTypes.some((room: IRoomType) => room.type === type) : type === "Standard";
 };
 
 // A filter for hotels that still have a free room on these dates

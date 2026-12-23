@@ -86,6 +86,8 @@ Run these from the repository root:
 | `yarn workspace frontend test --watch=false --browsers=ChromeHeadless` | Run the frontend tests once (needs Chrome) |
 | `yarn npm audit --all --recursive --no-deprecations` | Check the dependencies for known vulnerabilities |
 
+GitHub runs both builds and all tests on every push (`.github/workflows/ci.yml`).
+
 ## Project layout
 
 - `packages/backend`: Express routes, Mongoose models, auth middleware, and seed script

@@ -154,12 +154,16 @@ router.put("/bookings/:id", authMiddleware, adminMiddleware, async (req: Request
     const needsRoom =
       booking.status !== "cancelled" &&
       (before.status === "cancelled" || booking.isModified("checkInDate") || booking.isModified("checkOutDate"));
-    const hotel = needsRoom ? await Hotel.findById(booking.hotel) : null;
-    if (needsRoom && !hotel) return next(new HttpError(409, "This hotel is no longer listed"));
+    const newRoomType = booking.roomType !== before.roomType;
+    const hotel = needsRoom || newRoomType ? await Hotel.findById(booking.hotel) : null;
+    if ((needsRoom || newRoomType) && !hotel) return next(new HttpError(409, "This hotel is no longer listed"));
+    if (hotel && newRoomType && !hotel.hasRoomType(booking.roomType)) {
+      return next(new HttpError(400, "This hotel does not have that room type"));
+    }
 
     await booking.save();
     // Counted after saving, so a guest booking at the same moment cannot slip in between
-    if (hotel && (await hotel.countBookings(booking.checkInDate, booking.checkOutDate)) > hotel.roomCount) {
+    if (hotel && needsRoom && (await hotel.countBookings(booking.checkInDate, booking.checkOutDate)) > hotel.roomCount) {
       booking.set(before);
       await booking.save();
       return next(new HttpError(409, "No rooms available for these dates"));
