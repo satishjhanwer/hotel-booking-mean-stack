@@ -42,7 +42,10 @@ export class NavigationComponent implements OnInit {
       },
       error: err => {
         console.error("Logout failed:", err);
-        this.snackbar.showMessage("Login failed. Please check your credentials and try again.");
+        // The interceptor already handles an expired session
+        if (err.status !== 401) {
+          this.snackbar.showMessage("Logout failed. Please try again.");
+        }
       },
     });
   }

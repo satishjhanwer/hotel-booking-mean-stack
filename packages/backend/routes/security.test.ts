@@ -1,22 +1,30 @@
 import assert from "node:assert/strict";
 import { AddressInfo } from "node:net";
-import { after, afterEach, mock, test } from "node:test";
+import { after, afterEach, beforeEach, mock, test } from "node:test";
 import express from "express";
 import jwt from "jsonwebtoken";
 import Booking from "../models/Booking";
 import Hotel from "../models/Hotel";
 import User from "../models/User";
 import errorMiddleware from "../middleware/errorMiddleware";
+import adminRoutes from "./admin";
 import authRoutes from "./auth";
 import bookingRoutes from "./bookings";
 import paymentRoutes from "./payment";
 
 // Model calls are mocked, so these tests need no database.
 process.env.JWT_SECRET = "test-secret";
-const token = jwt.sign({ id: "guest-id", isAdmin: false }, process.env.JWT_SECRET);
+const token = jwt.sign({ id: "guest-id" }, process.env.JWT_SECRET);
+
+// The account that authMiddleware finds in the database
+const signedInAs = (account: object | null) =>
+  mock.method(User, "findById", (() => ({ select: async () => account })) as any);
+const guest = { id: "guest-id", isAdmin: false, tokenVersion: 0 };
+const admin = { ...guest, isAdmin: true };
 
 const app = express();
 app.use(express.json());
+app.use("/admin", adminRoutes);
 app.use("/auth", authRoutes);
 app.use("/bookings", bookingRoutes);
 app.use("/payment", paymentRoutes);
@@ -24,6 +32,7 @@ app.use(errorMiddleware);
 const server = app.listen(0);
 
 after(() => server.close());
+beforeEach(() => void signedInAs(guest));
 afterEach(() => mock.restoreAll());
 
 const call = async (method: string, path: string, body?: object, auth = true) => {
@@ -58,7 +67,7 @@ test("cancelling and paying only match the caller's own bookings", async () => {
   await call("POST", "/bookings/b1/pay");
   await call("POST", "/payment/b1/payment");
 
-  assert.deepEqual(res, { status: 400, body: { message: "Booking not found" } });
+  assert.deepEqual(res, { status: 404, body: { message: "Booking not found" } });
   for (const fn of [remove, find, update]) {
     const filter = fn.mock.calls[0].arguments[0] as any;
     assert.deepEqual([filter._id, filter.user], ["b1", "guest-id"]);
@@ -97,11 +106,59 @@ test("bookings with bad dates or no free room are refused", async () => {
 test("booking status is admin only and payments need a login", async () => {
   const update = mock.method(Booking, "findByIdAndUpdate", (async () => null) as any);
   const status = await call("PUT", "/bookings/b1/status", { status: "confirmed" });
-  assert.equal(status.body.message, "Access forbidden. Admins only.");
+  assert.equal(status.status, 403);
   assert.equal(update.mock.callCount(), 0);
 
   for (const path of ["/payment/simulate", "/payment/b1/payment"]) {
     const res = await call("POST", path, { bookingId: "b1" }, false);
-    assert.equal(res.body.message, "Access denied. No token provided.");
+    assert.equal(res.status, 401);
   }
+});
+
+test("sessions end when the password changes or the account is deleted", async () => {
+  mock.method(Booking, "find", (() => ({ populate: async () => [] })) as any);
+  assert.equal((await call("GET", "/bookings")).status, 200);
+
+  signedInAs({ ...guest, tokenVersion: 1 });
+  assert.equal((await call("GET", "/bookings")).status, 401);
+
+  signedInAs(null);
+  assert.equal((await call("GET", "/bookings")).status, 401);
+});
+
+test("unexpected errors return 500 without their details", async () => {
+  mock.method(console, "error", () => {});
+  mock.method(Booking, "find", () => {
+    throw new Error("secret database detail");
+  });
+  const res = await call("GET", "/bookings");
+  assert.equal(res.status, 500);
+  assert.doesNotMatch(res.body.message, /secret/);
+});
+
+test("admin input is validated", async () => {
+  signedInAs(admin);
+  const save = mock.method(Hotel.prototype, "save", async () => {});
+  const hotel = { name: "H", address: "A", zip: "1", city: "C", state: "S", rate: "120", roomCount: "3" };
+
+  for (const bad of [{ rate: -5 }, { roomCount: 1.5 }, { name: " " }, { reviews: [] }]) {
+    assert.equal((await call("POST", "/admin/hotels", { ...hotel, ...bad })).status, 400);
+  }
+  assert.equal(save.mock.callCount(), 0);
+  assert.equal((await call("POST", "/admin/hotels", hotel)).status, 201);
+
+  for (const bad of [{}, { status: "lost" }, { user: "someone-else" }]) {
+    assert.equal((await call("PUT", "/admin/bookings/b1", bad)).status, 400);
+  }
+});
+
+test("only failed logins count towards the limit", async () => {
+  let valid = true;
+  mock.method(User, "findOne", (async () => ({ validatePassword: () => valid, generateJWT: () => "token" })) as any);
+  const login = async () => (await call("POST", "/auth/login", { email: "a@example.com", password: "x" }, false)).status;
+
+  for (let i = 0; i < 8; i++) assert.equal(await login(), 200);
+  valid = false;
+  for (let i = 0; i < 5; i++) assert.equal(await login(), 401);
+  assert.equal(await login(), 429);
 });

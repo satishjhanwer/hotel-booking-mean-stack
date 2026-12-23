@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
 
-// Rate limiter for login attempts
+// Rate limiter for failed login attempts (the login route gives successful ones back)
 const loginLimiter = new RateLimiterMemory({
   points: 5, // 5 requests
   duration: 15 * 60, // per 15 minutes

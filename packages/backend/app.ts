@@ -26,6 +26,10 @@ app.use(
 
 // Middleware for parsing JSON data
 app.use(express.json());
+app.use((req, res, next) => {
+  req.body ??= {}; // Express 5 leaves it undefined when a request has no body
+  next();
+});
 
 // Connect to MongoDB
 mongoose

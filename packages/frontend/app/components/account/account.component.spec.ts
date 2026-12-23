@@ -13,7 +13,7 @@ describe('AccountComponent', () => {
     userService = jasmine.createSpyObj('UserService', ['getProfile', 'updateProfile', 'changePassword']);
     userService.getProfile.and.returnValue(of({ email: 'a@example.com', firstName: 'Ann', lastName: 'Lee' }));
     userService.updateProfile.and.returnValue(of({}));
-    userService.changePassword.and.returnValue(of({}));
+    userService.changePassword.and.returnValue(of({ token: 'new-token' }));
 
     await TestBed.configureTestingModule({
       imports: [AccountComponent],
@@ -25,6 +25,8 @@ describe('AccountComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
+
+  afterEach(() => sessionStorage.clear());
 
   it('should load the profile and save a changed name', () => {
     expect(fixture.nativeElement.textContent).toContain('a@example.com');
@@ -52,5 +54,6 @@ describe('AccountComponent', () => {
     component.changePassword();
     expect(userService.changePassword).toHaveBeenCalledOnceWith({ currentPassword: 'old', newPassword: 'longenough' });
     expect(component.passwordForm.value.newPassword).toBeNull();
+    expect(sessionStorage.getItem('authToken')).toBe('new-token');
   });
 });

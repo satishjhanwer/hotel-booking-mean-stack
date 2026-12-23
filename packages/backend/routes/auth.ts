@@ -3,6 +3,7 @@ import Joi from "joi";
 import User from "../models/User";
 import authMiddleware from "../middleware/authMiddleware";
 import { rateLimiterMiddleware, loginLimiter, registerLimiter } from "../middleware/rateLimiter";
+import HttpError from "../middleware/HttpError";
 
 const router = Router();
 
@@ -27,7 +28,7 @@ router.post("/register", rateLimiterMiddleware(registerLimiter), async (req: Req
     const { email, password, firstName, lastName } = req.body;
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return next("Email already exists");
+      return next(new HttpError(409, "Email already exists"));
     }
     const user = new User({ email, firstName, lastName });
     user.password = user.generateHash(password);
@@ -47,8 +48,10 @@ router.post("/login", rateLimiterMiddleware(loginLimiter), async (req: Request, 
     const { email, password } = req.body;
     const user = await User.findOne({ email });
     if (!user || !user.validatePassword(password)) {
-      return next("Invalid email or password");
+      return next(new HttpError(401, "Invalid email or password"));
     }
+    // Give the attempt back, so only failed logins count towards the limit
+    await loginLimiter.reward(req.ip as string);
     res.json({
       token: user.generateJWT(),
       message: "Login successful",

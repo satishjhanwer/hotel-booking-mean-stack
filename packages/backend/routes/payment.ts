@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import Booking from "../models/Booking";
 import authMiddleware from "../middleware/authMiddleware";
+import HttpError from "../middleware/HttpError";
 
 const router = Router();
 
@@ -39,7 +40,7 @@ router.post("/:bookingId/payment", authMiddleware, async (req: Request, res: Res
       { status: "confirmed", paymentStatus: "paid" },
       { new: true }
     );
-    if (!booking) return next(new Error("Booking not found"));
+    if (!booking) return next(new HttpError(404, "Booking not found"));
     res.status(200).json({ message: "Payment successful and booking confirmed", booking });
   } catch (error) {
     next(error);

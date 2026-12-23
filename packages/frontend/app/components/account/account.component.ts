@@ -1,6 +1,7 @@
 import { CommonModule } from "@angular/common";
 import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
+import { SessionService } from "../../services/session.service";
 import { SnackbarService } from "../../services/snackbar.service";
 import { UserService } from "../../services/user.service";
 
@@ -18,6 +19,7 @@ export class AccountComponent implements OnInit {
     private fb: FormBuilder,
     private userService: UserService,
     private snackbar: SnackbarService,
+    private sessionService: SessionService,
     private cdr: ChangeDetectorRef
   ) {
     this.profileForm = this.fb.group({
@@ -61,7 +63,8 @@ export class AccountComponent implements OnInit {
     }
     const { currentPassword, newPassword } = this.passwordForm.value;
     this.userService.changePassword({ currentPassword, newPassword }).subscribe({
-      next: () => {
+      next: ({ token }) => {
+        this.sessionService.setToken(token); // the old token stopped working
         this.passwordForm.reset();
         this.cdr.detectChanges();
         this.snackbar.showMessage("Password changed.");

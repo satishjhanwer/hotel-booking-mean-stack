@@ -45,7 +45,7 @@ export class LoginComponent {
       },
       error: error => {
         console.error("Login failed", error);
-        this.snackbar.showMessage("Login failed. Please check your credentials and try again.");
+        this.snackbar.showMessage(error.error?.message ?? "Login failed. Please try again.");
       },
     });
   }

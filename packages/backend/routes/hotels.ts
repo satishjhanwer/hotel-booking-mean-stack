@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import Hotel from "../models/Hotel";
 import authMiddleware from "../middleware/authMiddleware";
+import HttpError from "../middleware/HttpError";
 
 const router = Router();
 
@@ -20,7 +21,7 @@ router.get("/search", authMiddleware, async (req: Request, res: Response, next: 
     const parsedLimit = parseInt(limit as string);
 
     if (!query || typeof query !== "string") {
-      return next(new Error("Invalid query parameter"));
+      return next(new HttpError(400, "Invalid query parameter"));
     }
 
     const hotels = await Hotel.find({ name: new RegExp(RegExp.escape(query), "i") })
@@ -37,7 +38,7 @@ router.get("/:id", authMiddleware, async (req: Request, res: Response, next: Nex
   try {
     const hotel = await Hotel.findById(req.params.id);
     if (!hotel) {
-      return next(new Error("Hotel not found"));
+      return next(new HttpError(404, "Hotel not found"));
     }
     res.json(hotel);
   } catch (error) {

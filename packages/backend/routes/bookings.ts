@@ -4,6 +4,7 @@ import Booking from "../models/Booking";
 import Hotel from "../models/Hotel";
 import adminMiddleware from "../middleware/adminMiddleware";
 import authMiddleware from "../middleware/authMiddleware";
+import HttpError from "../middleware/HttpError";
 
 const router = Router();
 
@@ -15,6 +16,10 @@ const bookingSchema = Joi.object({
     .greater(Joi.ref("checkInDate"))
     .required()
     .messages({ "date.greater": "Check-out must be after check-in" }),
+});
+
+const statusSchema = Joi.object({
+  status: Joi.valid("pending", "confirmed", "cancelled").required(),
 });
 
 // GET: List all bookings by the user
@@ -36,14 +41,14 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
 
     // 36 hours, because "today" west of UTC can still be yesterday here
     if (value.checkInDate.getTime() < Date.now() - 36 * 60 * 60 * 1000) {
-      return next(new Error("Check-in cannot be in the past"));
+      return next(new HttpError(400, "Check-in cannot be in the past"));
     }
 
     const hotel = await Hotel.findById(value.hotel);
-    if (!hotel) return next(new Error("Hotel not found"));
+    if (!hotel) return next(new HttpError(404, "Hotel not found"));
     // shortcut: two simultaneous requests can both take the last room, use a transaction if that matters
     if (!(await hotel.checkAvailability(value.checkInDate, value.checkOutDate))) {
-      return next(new Error("No rooms available for these dates"));
+      return next(new HttpError(409, "No rooms available for these dates"));
     }
 
     const booking = new Booking({ ...value, user: req.user.id });
@@ -58,7 +63,7 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
 router.delete("/:id", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const booking = await Booking.findOneAndDelete({ _id: req.params.id, user: req.user.id });
-    if (!booking) return next("Booking not found");
+    if (!booking) return next(new HttpError(404, "Booking not found"));
     res.json({ message: "Booking canceled" });
   } catch (error) {
     next(error);
@@ -69,7 +74,7 @@ router.delete("/:id", authMiddleware, async (req: Request, res: Response, next: 
 router.post("/:id/pay", authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const booking = await Booking.findOne({ _id: req.params.id, user: req.user.id, status: { $ne: "cancelled" } });
-    if (!booking) return next("Booking not found");
+    if (!booking) return next(new HttpError(404, "Booking not found"));
 
     // Payment logic will go here (e.g., Stripe or PayPal)
 
@@ -84,10 +89,11 @@ router.post("/:id/pay", authMiddleware, async (req: Request, res: Response, next
 
 // Update the status of a booking (admins only, otherwise users could confirm without paying)
 router.put("/:id/status", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  const { error, value } = statusSchema.validate(req.body);
+  if (error) return next(error);
   try {
-    const { status } = req.body;
-    const booking = await Booking.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true });
-    if (!booking) return next("Booking not found");
+    const booking = await Booking.findByIdAndUpdate(req.params.id, value, { new: true });
+    if (!booking) return next(new HttpError(404, "Booking not found"));
 
     res.json(booking);
   } catch (error) {

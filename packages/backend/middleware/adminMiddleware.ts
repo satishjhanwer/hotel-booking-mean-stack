@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import HttpError from "./HttpError";
 
 interface AuthenticatedRequest extends Request {
   user?: { isAdmin: boolean };
@@ -6,7 +7,7 @@ interface AuthenticatedRequest extends Request {
 
 const adminMiddleware = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   if (!req.user || !req.user.isAdmin) {
-    return next(new Error("Access forbidden. Admins only."));
+    return next(new HttpError(403, "Access forbidden. Admins only."));
   }
   next();
 };

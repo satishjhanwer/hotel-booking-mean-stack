@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
 import { UserService } from "../../services/user.service";
 import { HotelService } from "../../services/hotel.service";
+import { SnackbarService } from "../../services/snackbar.service";
 import { CommonModule } from "@angular/common";
 
 @Component({
@@ -22,6 +23,7 @@ export class AdminComponent implements OnInit {
     private fb: FormBuilder,
     private hotelService: HotelService,
     private userService: UserService,
+    private snackbar: SnackbarService,
     private cdr: ChangeDetectorRef,
   ) {
     this.hotelForm = this.fb.group({
@@ -72,9 +74,12 @@ export class AdminComponent implements OnInit {
 
   createHotel(): void {
     if (this.hotelForm.valid) {
-      this.hotelService.addHotel(this.hotelForm.value).subscribe(() => {
-        this.addHotel = false;
-        this.getHotels();
+      this.hotelService.addHotel(this.hotelForm.value).subscribe({
+        next: () => {
+          this.addHotel = false;
+          this.getHotels();
+        },
+        error: error => this.snackbar.showMessage(error.error?.message ?? "Could not add the hotel."),
       });
     } else {
       this.hotelForm.markAllAsTouched();

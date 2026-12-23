@@ -9,6 +9,7 @@ interface IUser extends Document {
   firstName: string;
   lastName: string;
   isAdmin: boolean;
+  tokenVersion: number;
   resetPasswordToken?: string;
   resetPasswordExpires?: Date;
   generatePasswordResetToken(): string;
@@ -24,6 +25,8 @@ const userSchema: Schema<IUser> = new Schema<IUser>({
   firstName: { type: String, required: true },
   lastName: { type: String, required: true },
   isAdmin: { type: Boolean, default: false },
+  // Raising this ends every session that was started before
+  tokenVersion: { type: Number, default: 0 },
 });
 
 userSchema.methods.generatePasswordResetToken = function (): string {
@@ -57,6 +60,7 @@ userSchema.methods.generateJWT = function (): string {
       id: this._id,
       email: this.email,
       isAdmin: this.isAdmin,
+      tokenVersion: this.tokenVersion,
       exp: Math.floor(exp.getTime() / 1000),
     },
     process.env.JWT_SECRET || "your_jwt_secret"

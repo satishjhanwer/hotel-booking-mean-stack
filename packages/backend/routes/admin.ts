@@ -1,17 +1,43 @@
 import { Router, Request, Response, NextFunction } from "express";
+import Joi from "joi";
 import Booking from "../models/Booking";
 import adminMiddleware from "../middleware/adminMiddleware";
 import authMiddleware from "../middleware/authMiddleware";
 import Hotel from "../models/Hotel";
 import User from "../models/User";
+import HttpError from "../middleware/HttpError";
 
 const router = Router();
 
-const BASE_PATH = "/api/admin";
+const hotelSchema = Joi.object({
+  name: Joi.string().trim().required(),
+  address: Joi.string().trim().required(),
+  zip: Joi.string().trim().required(),
+  city: Joi.string().trim().required(),
+  state: Joi.string().trim().required(),
+  rate: Joi.number().positive().required(),
+  roomCount: Joi.number().integer().min(1).required(),
+  roomTypes: Joi.array().items(
+    Joi.object({
+      type: Joi.string().trim().required(),
+      price: Joi.number().positive().required(),
+    })
+  ),
+});
+
+const bookingUpdateSchema = Joi.object({
+  roomType: Joi.string(),
+  checkInDate: Joi.date(),
+  checkOutDate: Joi.date(),
+  status: Joi.valid("pending", "confirmed", "cancelled"),
+  paymentStatus: Joi.valid("pending", "paid"),
+}).min(1);
 
 router.post("/hotels", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  const { error, value } = hotelSchema.validate(req.body);
+  if (error) return next(error);
   try {
-    const hotel = new Hotel(req.body);
+    const hotel = new Hotel(value);
     await hotel.save();
     res.status(201).json(hotel);
   } catch (error) {
@@ -23,7 +49,7 @@ router.delete("/hotels/:id", authMiddleware, adminMiddleware, async (req: Reques
   try {
     const hotel = await Hotel.findByIdAndDelete(req.params.id);
     if (!hotel) {
-      return next(new Error("Hotel not found"));
+      return next(new HttpError(404, "Hotel not found"));
     }
     res.json({ message: "Hotel deleted" });
   } catch (error) {
@@ -45,7 +71,7 @@ router.delete("/users/:id", authMiddleware, adminMiddleware, async (req: Request
     const user = await User.findByIdAndDelete(req.params.id);
 
     if (!user) {
-      return next(new Error("User not found"));
+      return next(new HttpError(404, "User not found"));
     }
 
     res.json({ message: "User deleted" });
@@ -56,7 +82,7 @@ router.delete("/users/:id", authMiddleware, adminMiddleware, async (req: Request
 
 router.get("/bookings", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const bookings = await Booking.find().populate("user hotel");
+    const bookings = await Booking.find().populate([{ path: "user", select: "-password" }, { path: "hotel" }]);
     res.json(bookings);
   } catch (error) {
     next(error);
@@ -64,11 +90,18 @@ router.get("/bookings", authMiddleware, adminMiddleware, async (req: Request, re
 });
 
 router.put("/bookings/:id", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  const { error, value } = bookingUpdateSchema.validate(req.body);
+  if (error) return next(error);
   try {
-    const booking = await Booking.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const booking = await Booking.findById(req.params.id);
     if (!booking) {
-      return next(new Error("Booking not found"));
+      return next(new HttpError(404, "Booking not found"));
     }
+    booking.set(value);
+    if (booking.checkOutDate <= booking.checkInDate) {
+      return next(new HttpError(400, "Check-out must be after check-in"));
+    }
+    await booking.save();
     res.json(booking);
   } catch (error) {
     next(error);
@@ -79,7 +112,7 @@ router.delete("/bookings/:id", authMiddleware, adminMiddleware, async (req: Requ
   try {
     const result = await Booking.findByIdAndDelete(req.params.id);
     if (!result) {
-      return next(new Error("Booking not found"));
+      return next(new HttpError(404, "Booking not found"));
     }
 
     res.json({ message: "Booking deleted" });
