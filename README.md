@@ -2,12 +2,12 @@
 
 A full-stack hotel booking app with an Angular client and an Express API backed by MongoDB.
 
-## Features
+Guests can search hotels, book and pay (simulated), and manage their bookings. Admins manage hotels, bookings, and users.
 
-- **Guests** can register, search hotels, book a room by type and dates, pay (simulated), and see or cancel their bookings.
-- **Accounts**: change name and password, and reset a forgotten password. Changing the password logs out all other devices.
-- **Admins** can add hotels with room types, delete hotels and users, and see and cancel all bookings.
-- **Availability** is checked for the chosen dates, also when several people book the last room at the same moment.
+## Documentation
+
+- [Features](docs/features.md): what the app does, and its known limits
+- [Architecture](docs/architecture.md): how it works, API routes, and pages
 
 ## Stack
 
@@ -92,13 +92,3 @@ Run these from the repository root:
 - `packages/frontend`: Angular app, Tailwind/PostCSS setup, and global styles
 
 The frontend uses `packages/frontend/postcss.config.json` with the Tailwind 4 PostCSS plugin.
-
-## Known limits
-
-This project is not ready to go live yet:
-
-- Payment is simulated. No money is taken, and card details never leave the browser.
-- The frontend only calls `localhost:3000`, and the API only accepts requests from `localhost:4200`.
-- Password reset links are printed in the backend console instead of being emailed.
-- Login and other attempt limits are kept in memory, so they reset when the API restarts.
-- All room types of a hotel share one room count, and hotels cannot be edited after they are added.

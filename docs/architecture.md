@@ -1,0 +1,78 @@
+# Architecture
+
+How the app works inside. What it does is in [features.md](features.md).
+
+## Overview
+
+A Yarn 4 workspace monorepo with two packages:
+
+- `packages/backend`: Express 5 API with Mongoose 9 on MongoDB. Listens on port 3000.
+- `packages/frontend`: Angular 22 client, styled with Tailwind 4 and Angular Material. The development server runs on port 4200.
+
+## Backend
+
+`app.ts` sets up CORS (only `http://localhost:4200`), JSON parsing, the database connection and the `/api/*` routers, with `errorMiddleware` last. Route handlers use the Mongoose models directly; there is no service layer. Hashing, tokens and availability counting live in the models.
+
+### API
+
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `POST /api/auth/register`, `/login` | Public | Create an account, start a session |
+| `POST /api/auth/forgot-password`, `/reset-password` | Public | Ask for a reset link, use it |
+| `POST /api/auth/logout` | Logged in | Does nothing on the server; the client discards its token |
+| `GET`, `PUT /api/user/profile` | Logged in | Read or change your name |
+| `PUT /api/user/password` | Logged in | Change your password |
+| `GET /api/hotels`, `/search`, `/:id` | Logged in | List, search and show hotels |
+| `GET`, `POST /api/bookings` | Logged in | List or create your bookings |
+| `DELETE /api/bookings/:id` | Logged in | Cancel your booking |
+| `PUT /api/bookings/:id/status` | Admin | Change a booking's status |
+| `POST /api/payment/:bookingId/payment` | Logged in | Pay for your booking (simulated) |
+| `POST /api/admin/hotels`, `DELETE /api/admin/hotels/:id` | Admin | Add or delete a hotel |
+| `GET /api/admin/users`, `DELETE /api/admin/users/:id` | Admin | List or delete users |
+| `GET /api/admin/bookings`, `PUT`, `DELETE /api/admin/bookings/:id` | Admin | List, change or delete bookings |
+
+The client does not use `POST /api/payment/simulate` (fails at random 20% of the time by design), `POST /api/bookings/:id/pay`, `PUT /api/bookings/:id/status` or `DELETE /api/admin/bookings/:id`.
+
+### Errors
+
+Every error is answered as `{ message }`. `HttpError` carries its own status and message, validation errors from Joi and Mongoose become 400, and Express errors keep their status (broken JSON is 400). Anything else is logged and becomes a 500 with a generic message.
+
+### Sessions
+
+Logging in returns a JWT that is valid for 60 days. `authMiddleware` loads the user on every request, so deleted accounts and changed admin rights take effect at once. Each user has a `tokenVersion`, which is copied into the token. Raising it ends all earlier sessions. Changing the password does this, and returns a new token so that the current session continues.
+
+### Password reset
+
+The reset link holds a JWT that is valid for 1 hour and signed with a separate key, so it does not work as a login token. Using it raises `tokenVersion`, which also makes the link unusable afterwards. The link is printed in the console. With `NODE_ENV=production`, which `start:prod` sets, the request is refused with 503 instead.
+
+### Bookings
+
+- `Hotel.countBookings` counts the overlapping bookings that are not cancelled, and the result is compared with `roomCount`.
+- Simultaneous requests can all see the last room as free, so the bookings are counted again after saving. If there are too many, the booking is withdrawn and tried again after a short random wait, up to 5 times. This avoids transactions, which need a MongoDB replica set.
+- The client creates the booking first and then pays for it. If payment fails, the booking stays `pending`.
+- A guest cancelling deletes the booking. An admin cancelling sets its status to `cancelled`.
+- The total (room type price x nights) is worked out in the client and is not stored.
+- Deleting a user deletes their bookings. Deleting a hotel keeps its past bookings, so `booking.hotel` can be null.
+
+## Frontend
+
+- `packages/frontend` is the source root; there is no `src/` folder. Components are standalone, and routes are in `app/app.routes.ts`.
+- Every page except home loads its code when it is first opened, which keeps the initial bundle under its 500 kB budget.
+- `SessionService` keeps the token and user profile in `sessionStorage`. The route guards and `authInterceptor` read from it. The interceptor adds the token to each request, and on a 401 ends the session and opens the login page.
+
+| Path | Page | Access |
+| --- | --- | --- |
+| `/` | Home | Public |
+| `/login`, `/register`, `/reset-password` | Accounts | Public |
+| `/profile` | Hotel search and bookings | Logged in |
+| `/account` | Name and password | Logged in |
+| `/book-hotel/:id` | Hotel details, booking and payment | Logged in |
+| `/admin` | Hotels, bookings and users | Admin |
+
+## Sample data
+
+`yarn seed` adds six hotels, three accounts and five bookings. These are useful for testing:
+
+- `guest@hotelbooking.com` has pending, confirmed, past and cancelled bookings.
+- "Clifftop Cottage" has one room, which `guest2@hotelbooking.com` has booked from 30 to 35 days ahead.
+- "Old Town Guesthouse" has no room types.
