@@ -4,6 +4,7 @@ import Booking from "./Booking.js";
 interface IRoomType {
   type: string;
   price: number;
+  count?: number; // missing in hotels from before counts per type, which share roomCount
 }
 
 interface IReview {
@@ -24,7 +25,8 @@ interface IHotel extends Document {
   roomTypes: IRoomType[];
   reviews: IReview[];
   addReview(userId: mongoose.Types.ObjectId, rating: number, comment?: string): Promise<void>;
-  countBookings(checkInDate: Date, checkOutDate: Date): Promise<number>;
+  rooms(): { type: string; count: number }[];
+  freeRooms(type: string, checkInDate: Date, checkOutDate: Date): Promise<number>;
   hasRoomType(type: string): boolean;
 }
 
@@ -40,6 +42,7 @@ const hotelSchema: Schema<IHotel> = new Schema<IHotel>({
     {
       type: { type: String, required: true },
       price: { type: Number, required: true },
+      count: { type: Number },
     },
   ],
   reviews: [
@@ -64,23 +67,63 @@ const overlapping = (checkInDate: Date, checkOutDate: Date) => ({
   checkOutDate: { $gt: checkInDate },
 });
 
-hotelSchema.methods.countBookings = function (checkInDate: Date, checkOutDate: Date): Promise<number> {
-  return Booking.countDocuments({ hotel: this._id, ...overlapping(checkInDate, checkOutDate) }).exec();
-};
-
 // Hotels without room types offer a "Standard" room
-hotelSchema.methods.hasRoomType = function (type: string): boolean {
-  return this.roomTypes.length ? this.roomTypes.some((room: IRoomType) => room.type === type) : type === "Standard";
+hotelSchema.methods.rooms = function (): { type: string; count: number }[] {
+  return this.roomTypes.length
+    ? this.roomTypes.map(({ type, count }: IRoomType) => ({ type, count: count ?? this.roomCount }))
+    : [{ type: "Standard", count: this.roomCount }];
 };
 
-// A filter for hotels that still have a free room on these dates
+hotelSchema.methods.hasRoomType = function (type: string): boolean {
+  return this.rooms().some((room: { type: string }) => room.type === type);
+};
+
+// How many rooms of a type are left, given the room types that are booked. Below 0 means overbooked.
+// The total counts too, for hotels without counts per type and for bookings of a type that no longer exists.
+const roomsLeft = (hotel: IHotel, type: string, booked: string[]): number => {
+  const count = hotel.rooms().find(room => room.type === type)?.count ?? 0;
+  return Math.min(count - booked.filter(other => other === type).length, hotel.roomCount - booked.length);
+};
+
+hotelSchema.methods.freeRooms = async function (type: string, checkInDate: Date, checkOutDate: Date): Promise<number> {
+  const bookings = await Booking.find({ hotel: this._id, ...overlapping(checkInDate, checkOutDate) }).select("roomType");
+  return roomsLeft(this as IHotel, type, bookings.map(booking => booking.roomType));
+};
+
+// A filter for hotels that still have a free room of any type on these dates
 export const hasFreeRoom = async (checkInDate: Date, checkOutDate: Date) => {
-  const booked: { _id: mongoose.Types.ObjectId; count: number }[] = await Booking.aggregate([
+  const booked: { _id: mongoose.Types.ObjectId; types: string[] }[] = await Booking.aggregate([
     { $match: overlapping(checkInDate, checkOutDate) },
-    { $group: { _id: "$hotel", count: { $sum: 1 } } },
+    { $group: { _id: "$hotel", types: { $push: "$roomType" } } },
   ]);
-  // MongoDB refuses an empty $nor
-  return booked.length ? { $nor: booked.map(({ _id, count }) => ({ _id, roomCount: { $lte: count } })) } : {};
+  const typesByHotel = new Map(booked.map(({ _id, types }) => [String(_id), types]));
+  const hotels = await Hotel.find({ _id: { $in: booked.map(({ _id }) => _id) } }).select("roomCount roomTypes");
+  const full = hotels.filter(hotel => hotel.rooms().every(({ type }) => roomsLeft(hotel, type, typesByHotel.get(hotel.id)!) <= 0));
+  return { _id: { $nin: full.map(hotel => hotel._id) } };
+};
+
+type Stay = { roomType: string; checkInDate: Date; checkOutDate: Date };
+
+// The most rooms that are in use on the same night
+const mostAtOnce = (stays: Stay[]): number =>
+  Math.max(0, ...stays.map(({ checkInDate: night }) => stays.filter(stay => stay.checkInDate <= night && stay.checkOutDate > night).length));
+
+// Why a hotel cannot be changed like this: current or upcoming bookings need the rooms that would go
+export const bookedRoomsLost = async (before: IHotel, after: IHotel): Promise<string | null> => {
+  const stays: Stay[] = await Booking.find({ hotel: before._id, status: { $ne: "cancelled" }, checkOutDate: { $gt: new Date() } });
+  for (const { type, count } of before.rooms()) {
+    const left = after.rooms().find(room => room.type === type)?.count ?? 0;
+    const needed = mostAtOnce(stays.filter(stay => stay.roomType === type));
+    if (left < count && needed > left) {
+      return left === 0
+        ? `"${type}" has current or upcoming bookings, so it cannot be removed or renamed`
+        : `${needed} "${type}" rooms are booked for the same night, so there cannot be only ${left}`;
+    }
+  }
+  const needed = mostAtOnce(stays);
+  return after.roomCount < before.roomCount && needed > after.roomCount
+    ? `${needed} rooms are booked for the same night, so there cannot be only ${after.roomCount}`
+    : null;
 };
 
 const Hotel = mongoose.model<IHotel>("Hotel", hotelSchema);

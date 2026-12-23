@@ -1,11 +1,11 @@
 <div class="flex min-h-screen flex-col items-center justify-start gap-6 bg-gray-100 px-4 pb-10 pt-24">
-  <!-- Add New Hotel Form -->
-  <div *ngIf="addHotel" class="p-4 bg-white shadow-md rounded w-full">
-    <h2 class="text-xl font-bold mb-4">Add New Hotel</h2>
-    <form [formGroup]="hotelForm" (ngSubmit)="createHotel()">
+  <!-- Form to add or edit a hotel -->
+  <div *ngIf="hotelFormOpen" class="p-4 bg-white shadow-md rounded w-full">
+    <h2 class="text-xl font-bold mb-4">{{ editingHotel ? 'Edit Hotel: ' + editingHotel.name : 'Add New Hotel' }}</h2>
+    <form [formGroup]="hotelForm" (ngSubmit)="saveHotel()">
       <div class="mb-4">
-        <label class="block text-sm font-bold mb-1">Hotel Name</label>
-        <input formControlName="name" type="text" placeholder="Hotel Name"
+        <label for="hotelName" class="block text-sm font-bold mb-1">Hotel Name</label>
+        <input id="hotelName" formControlName="name" type="text" placeholder="Hotel Name"
           class="border border-gray-300 p-2 w-full rounded" />
         <div *ngIf="hotelForm.get('name')?.invalid && hotelForm.get('name')?.touched" class="text-red-500 text-xs mt-1">
           Hotel name is required.
@@ -62,7 +62,7 @@
           </div>
         </div>
 
-        <div>
+        <div *ngIf="!roomTypes.length">
           <label class="block text-sm font-bold mb-1">Room Count</label>
           <input formControlName="roomCount" type="text" placeholder="Room Count"
             class="border border-gray-300 p-2 w-full rounded" />
@@ -75,16 +75,23 @@
 
       <fieldset formArrayName="roomTypes" class="mt-4">
         <legend class="text-sm font-bold">Room Types</legend>
-        <p class="text-sm text-gray-600 mb-2">Optional. Without any, guests can only book a "Standard" room at the room rate.</p>
+        <p class="text-sm text-gray-600 mb-2">Optional. Without any, guests can only book a "Standard" room at the room rate. With room types, the hotel has as many rooms as they add up to.</p>
         <div *ngFor="let room of roomTypes.controls; let i = index" [formGroupName]="i">
-          <div class="flex items-center gap-2">
-            <input formControlName="type" type="text" placeholder="Type, for example Suite" aria-label="Room type" />
-            <input formControlName="price" type="text" placeholder="Price per night" aria-label="Price per night" />
-            <button type="button" (click)="roomTypes.removeAt(i)" [attr.aria-label]="'Remove room type ' + (i + 1)"
-              class="bg-gray-500 text-white rounded hover:bg-gray-600">Remove</button>
+          <div class="flex flex-wrap items-end gap-2">
+            <label class="w-full sm:w-auto sm:flex-1 text-sm">Type
+              <input formControlName="type" type="text" placeholder="For example Suite" />
+            </label>
+            <label class="flex-1 text-sm">Price per night
+              <input formControlName="price" type="text" />
+            </label>
+            <label class="flex-1 text-sm">Number of rooms
+              <input formControlName="count" type="text" />
+            </label>
+            <button type="button" (click)="removeRoomType(i)" [attr.aria-label]="'Remove room type ' + (i + 1)"
+              class="mb-4 bg-gray-500 text-white rounded hover:bg-gray-600">Remove</button>
           </div>
           <div *ngIf="room.invalid && room.touched" class="text-red-500 text-xs mb-2">
-            Enter a room type and a price above 0, in whole numbers.
+            Enter a room type, and a price and number of rooms above 0, in whole numbers.
           </div>
         </div>
         <button type="button" (click)="addRoomType()">Add Room Type</button>
@@ -92,17 +99,17 @@
 
       <div class="mt-4 flex justify-between">
         <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Proceed</button>
-        <button type="button" (click)="addHotel = false"
+        <button type="button" (click)="hotelFormOpen = false"
           class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">Cancel</button>
       </div>
     </form>
     <br />
   </div>
   <!-- List of Hotels -->
-  <div *ngIf="!addHotel" class="p-4 bg-white shadow-md rounded w-full">
+  <div *ngIf="!hotelFormOpen" class="p-4 bg-white shadow-md rounded w-full">
     <div class="bg-gray-800 text-white p-4 font-bold flex flex-row items-center justify-between">
       <h2 class="text-xl font-bold">Current Hotels</h2>
-      <button (click)="addHotel = true" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Add New
+      <button (click)="openHotelForm()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Add New
         Hotel</button>
     </div>
     <div class="p-4">
@@ -129,7 +136,9 @@
               <td class="border px-4 py-2">{{ hotel.address }}</td>
               <td class="border px-4 py-2">{{ hotel.city }} - {{ hotel.state }}</td>
               <td class="border px-4 py-2">{{ hotel.zip }}</td>
-              <td class="border px-4 py-2"><a href="#" (click)="$event.preventDefault(); deleteHotel(hotel)"
+              <td class="border px-4 py-2"><a href="#" (click)="$event.preventDefault(); openHotelForm(hotel)"
+                  class="text-blue-500 hover:underline mr-2">Edit</a>
+                <a href="#" (click)="$event.preventDefault(); deleteHotel(hotel)"
                   class="text-red-500 hover:underline">Delete</a></td>
             </tr>
           </tbody>

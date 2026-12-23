@@ -19,7 +19,7 @@ Everything here needs a login.
 - See a hotel's address and nightly rate, then **book a room**: dates, room type and card details, followed by a confirmation page with the number of nights and the total.
 - Hotels without room types offer a "Standard" room at the base rate.
 - Check-in cannot be in the past, and check-out must be after check-in. You can check in on the day another guest checks out.
-- A booking is refused when no room is free for those dates, also when several people try to book the last room at the same moment.
+- A booking is refused when no room of the chosen type is free for those dates, also when several people try to book the last room at the same moment.
 - The hotel page shows the **guest reviews** and their average rating.
 
 ### Payment
@@ -43,7 +43,7 @@ Everything here needs a login.
 
 Admins can do everything guests can, and also have an admin page.
 
-- **Hotels**: add a hotel with its rate, room count and optional room types, or delete one. A hotel with current or upcoming bookings cannot be deleted.
+- **Hotels**: add, edit or delete a hotel. A hotel has either one room count, or room types that each have a price and a number of rooms. Rooms that are already booked cannot be edited away, and a booked room type cannot be renamed. A hotel with current or upcoming bookings cannot be deleted.
 - **Bookings**: see everyone's bookings, latest check-in first, cancel current or upcoming ones, and edit a booking's room type, dates, status and payment status. Changes that would overbook the hotel are refused. A cancelled booking can be restored this way.
 - **Reviews**: remove a review from its hotel page. The guest cannot review that stay again.
 - **Users**: see all users, make a user an admin or take those rights away, or delete a user together with their bookings. Admins cannot delete their own account or change their own rights.
@@ -64,6 +64,4 @@ The project is not ready to go live. What must change first is in [pending.md](p
 - Password reset links are not emailed.
 - Payment is simulated, and cancelling a paid booking has no refund step.
 - Attempt limits are kept in memory, so they reset when the API restarts.
-- All room types of a hotel share one room count.
-- Hotels cannot be edited after they are added.
 - Reviews cannot be edited.

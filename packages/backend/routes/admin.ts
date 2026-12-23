@@ -3,7 +3,7 @@ import Joi from "joi";
 import Booking from "../models/Booking.js";
 import adminMiddleware from "../middleware/adminMiddleware.js";
 import authMiddleware from "../middleware/authMiddleware.js";
-import Hotel from "../models/Hotel.js";
+import Hotel, { bookedRoomsLost } from "../models/Hotel.js";
 import User from "../models/User.js";
 import HttpError from "../middleware/HttpError.js";
 
@@ -16,16 +16,31 @@ const hotelSchema = Joi.object({
   city: Joi.string().trim().required(),
   state: Joi.string().trim().required(),
   rate: Joi.number().positive().required(),
-  roomCount: Joi.number().integer().min(1).required(),
+  // With room types, the total is the sum of their counts
+  roomCount: Joi.when("roomTypes", {
+    is: Joi.array().min(1).required(),
+    then: Joi.any().strip(),
+    otherwise: Joi.number().integer().min(1).required(),
+  }),
   roomTypes: Joi.array().items(
     Joi.object({
       type: Joi.string().trim().required(),
       price: Joi.number().positive().required(),
+      count: Joi.number().integer().min(1).required(),
     })
   )
+    .default([])
     .unique("type")
     .messages({ "array.unique": "Each room type can only be listed once" }),
 });
+
+const readHotel = (body: unknown) => {
+  const { error, value } = hotelSchema.validate(body);
+  if (!error && value.roomTypes.length) {
+    value.roomCount = value.roomTypes.reduce((sum: number, room: { count: number }) => sum + room.count, 0);
+  }
+  return { error, value };
+};
 
 const bookingUpdateSchema = Joi.object({
   roomType: Joi.string(),
@@ -43,12 +58,32 @@ const userUpdateSchema = Joi.object({
 const isOwnId = (req: Request) => String(req.params.id).toLowerCase() === req.user.id;
 
 router.post("/hotels", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
-  const { error, value } = hotelSchema.validate(req.body);
+  const { error, value } = readHotel(req.body);
   if (error) return next(error);
   try {
     const hotel = new Hotel(value);
     await hotel.save();
     res.status(201).json(hotel);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put("/hotels/:id", authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  const { error, value } = readHotel(req.body);
+  if (error) return next(error);
+  try {
+    const before = await Hotel.findById(req.params.id);
+    const after = before && (await Hotel.findByIdAndUpdate(req.params.id, value, { returnDocument: "after" }));
+    if (!before || !after) return next(new HttpError(404, "Hotel not found"));
+
+    // Checked after saving, so a guest booking at the same moment cannot slip in between
+    const problem = await bookedRoomsLost(before, after);
+    if (problem) {
+      await Hotel.findByIdAndUpdate(req.params.id, Object.fromEntries(Object.keys(value).map(key => [key, before.get(key)])));
+      return next(new HttpError(409, problem));
+    }
+    res.json(after);
   } catch (error) {
     next(error);
   }
@@ -151,10 +186,10 @@ router.put("/bookings/:id", authMiddleware, adminMiddleware, async (req: Request
     if (booking.checkOutDate <= booking.checkInDate) {
       return next(new HttpError(400, "Check-out must be after check-in"));
     }
+    const newRoomType = booking.roomType !== before.roomType;
     const needsRoom =
       booking.status !== "cancelled" &&
-      (before.status === "cancelled" || booking.isModified("checkInDate") || booking.isModified("checkOutDate"));
-    const newRoomType = booking.roomType !== before.roomType;
+      (before.status === "cancelled" || newRoomType || booking.isModified("checkInDate") || booking.isModified("checkOutDate"));
     const hotel = needsRoom || newRoomType ? await Hotel.findById(booking.hotel) : null;
     if ((needsRoom || newRoomType) && !hotel) return next(new HttpError(409, "This hotel is no longer listed"));
     if (hotel && newRoomType && !hotel.hasRoomType(booking.roomType)) {
@@ -163,10 +198,10 @@ router.put("/bookings/:id", authMiddleware, adminMiddleware, async (req: Request
 
     await booking.save();
     // Counted after saving, so a guest booking at the same moment cannot slip in between
-    if (hotel && needsRoom && (await hotel.countBookings(booking.checkInDate, booking.checkOutDate)) > hotel.roomCount) {
+    if (hotel && needsRoom && (await hotel.freeRooms(booking.roomType, booking.checkInDate, booking.checkOutDate)) < 0) {
       booking.set(before);
       await booking.save();
-      return next(new HttpError(409, "No rooms available for these dates"));
+      return next(new HttpError(409, `No ${booking.roomType} room available for these dates`));
     }
     res.json(booking);
   } catch (error) {

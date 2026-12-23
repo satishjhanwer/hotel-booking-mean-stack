@@ -33,6 +33,10 @@ export class HotelService {
     return this.http.post(`${this.adminAPIUrl}`, hotelData);
   }
 
+  updateHotel(hotelId: string, hotelData: any): Observable<any> {
+    return this.http.put(`${this.adminAPIUrl}/${hotelId}`, hotelData);
+  }
+
   deleteHotel(hotelId: string): Observable<any> {
     return this.http.delete(`${this.adminAPIUrl}/${hotelId}`);
   }

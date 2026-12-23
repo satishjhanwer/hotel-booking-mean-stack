@@ -17,8 +17,8 @@ const hotels = [
     rate: 189,
     roomCount: 24,
     roomTypes: [
-      { type: "Queen", price: 189 },
-      { type: "King", price: 229 },
+      { type: "Queen", price: 189, count: 14 },
+      { type: "King", price: 229, count: 10 },
     ],
     reviews: [],
   },
@@ -31,8 +31,8 @@ const hotels = [
     rate: 245,
     roomCount: 18,
     roomTypes: [
-      { type: "Double", price: 245 },
-      { type: "Suite", price: 340 },
+      { type: "Double", price: 245, count: 10 },
+      { type: "Suite", price: 340, count: 8 },
     ],
     reviews: [],
   },
@@ -45,8 +45,8 @@ const hotels = [
     rate: 165,
     roomCount: 32,
     roomTypes: [
-      { type: "King", price: 165 },
-      { type: "Poolside Suite", price: 275 },
+      { type: "King", price: 165, count: 20 },
+      { type: "Poolside Suite", price: 275, count: 12 },
     ],
     reviews: [],
   },
@@ -59,8 +59,8 @@ const hotels = [
     rate: 155,
     roomCount: 21,
     roomTypes: [
-      { type: "Queen", price: 155 },
-      { type: "Lake View King", price: 215 },
+      { type: "Queen", price: 155, count: 12 },
+      { type: "Lake View King", price: 215, count: 9 },
     ],
     reviews: [],
   },
@@ -73,10 +73,10 @@ const hotels = [
     state: "California",
     rate: 310,
     roomCount: 1,
-    roomTypes: [{ type: "Entire Cottage", price: 310 }],
+    roomTypes: [{ type: "Entire Cottage", price: 310, count: 1 }],
     reviews: [],
   },
-  // No room types, like hotels created from the admin page
+  // No room types, so guests can only book a "Standard" room
   {
     name: "Old Town Guesthouse",
     address: "77 Market Lane",

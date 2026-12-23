@@ -38,18 +38,20 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
     const { error, value } = bookingSchema.validate(req.body, { stripUnknown: true });
     if (error) return next(error);
 
-    const hotel = await Hotel.findById(value.hotel);
-    if (!hotel) return next(new HttpError(404, "Hotel not found"));
-    if (!hotel.hasRoomType(value.roomType)) return next(new HttpError(400, "This hotel does not have that room type"));
+    const { roomType, checkInDate, checkOutDate } = value;
+    let hotel = await Hotel.findById(value.hotel);
     // Simultaneous requests can all see the last room as free. So count again after saving, and withdraw
     // the booking if there are now too many. The random wait lets one of the competing requests win.
     for (let attempt = 0; attempt < 5; attempt++) {
-      if ((await hotel.countBookings(value.checkInDate, value.checkOutDate)) >= hotel.roomCount) {
-        return next(new HttpError(409, "No rooms available for these dates"));
+      if (!hotel) return next(new HttpError(404, "Hotel not found"));
+      if (!hotel.hasRoomType(roomType)) return next(new HttpError(400, "This hotel does not have that room type"));
+      if ((await hotel.freeRooms(roomType, checkInDate, checkOutDate)) <= 0) {
+        return next(new HttpError(409, `No ${roomType} room available for these dates`));
       }
       const booking = new Booking({ ...value, user: req.user.id });
       await booking.save();
-      if ((await hotel.countBookings(value.checkInDate, value.checkOutDate)) <= hotel.roomCount) {
+      hotel = await Hotel.findById(value.hotel); // an admin may have just changed or deleted it
+      if (hotel && (await hotel.freeRooms(roomType, checkInDate, checkOutDate)) >= 0) {
         return res.status(201).json(booking);
       }
       await booking.deleteOne();

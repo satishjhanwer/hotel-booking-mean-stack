@@ -27,7 +27,7 @@ A Yarn 4 workspace monorepo with two packages:
 | `DELETE /api/bookings/:id` | Logged in | Cancel your booking |
 | `POST /api/bookings/:id/review` | Logged in | Review the hotel after your stay |
 | `POST /api/payment/:bookingId/payment` | Logged in | Pay for your booking (simulated) |
-| `POST /api/admin/hotels`, `DELETE /api/admin/hotels/:id` | Admin | Add or delete a hotel |
+| `POST /api/admin/hotels`, `PUT`, `DELETE /api/admin/hotels/:id` | Admin | Add, change or delete a hotel |
 | `DELETE /api/admin/hotels/:id/reviews/:reviewId` | Admin | Remove a review |
 | `GET /api/admin/users`, `PUT`, `DELETE /api/admin/users/:id` | Admin | List users, change their admin rights, or delete them |
 | `GET /api/admin/bookings`, `PUT /api/admin/bookings/:id` | Admin | List or change bookings |
@@ -48,7 +48,9 @@ The reset link holds a JWT that is valid for 1 hour and signed with a separate k
 
 ### Bookings
 
-- `Hotel.countBookings` counts the overlapping bookings that are not cancelled, and the result is compared with `roomCount`.
+- `Hotel.freeRooms` returns how many rooms of a type are left: the count of that type, or what is left of `roomCount` if that is less. Overlapping bookings that are not cancelled are subtracted. Below 0 means overbooked.
+- With room types, `roomCount` is the sum of their counts, which the API works out itself. Hotels saved before counts per type have none, so their types share `roomCount` until an admin edits the hotel and fills them in.
+- Editing a hotel is refused when it takes away rooms that current or upcoming bookings need. This is checked after saving, and undone if needed.
 - Only room types that the hotel has are accepted. Hotels without room types offer a "Standard" room.
 - Simultaneous requests can all see the last room as free, so the bookings are counted again after saving. If there are too many, the booking is withdrawn and tried again after a short random wait, up to 5 times. This avoids transactions, which need a MongoDB replica set.
 - An admin changing the dates or restoring a cancelled booking is also counted after saving. If there are too many, the change is undone and refused with 409.

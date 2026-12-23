@@ -80,7 +80,7 @@ const validBooking = { hotel: "a".repeat(24), roomType: "Suite", checkInDate: da
 
 test("creating a booking ignores status, payment and card fields", async () => {
   mock.method(Booking.prototype, "save", async () => {});
-  mock.method(Hotel, "findById", (async () => ({ roomCount: 1, hasRoomType: () => true, countBookings: async () => 0 })) as any);
+  mock.method(Hotel, "findById", (async () => ({ hasRoomType: () => true, freeRooms: async () => 1 })) as any);
   const { status, body } = await call("POST", "/bookings", {
     ...validBooking,
     status: "confirmed",
@@ -95,20 +95,20 @@ test("creating a booking ignores status, payment and card fields", async () => {
 
 test("bookings with bad dates or no free room are refused", async () => {
   const save = mock.method(Booking.prototype, "save", async () => {});
-  mock.method(Hotel, "findById", (async () => ({ roomCount: 1, hasRoomType: () => true, countBookings: async () => 1 })) as any);
+  mock.method(Hotel, "findById", (async () => ({ hasRoomType: () => true, freeRooms: async () => 0 })) as any);
   const message = async (dates: object) => (await call("POST", "/bookings", { ...validBooking, ...dates })).body.message;
 
   assert.equal(await message({ checkOutDate: day(5) }), "Check-out must be after check-in");
   assert.equal(await message({ checkInDate: day(-3) }), "Check-in cannot be in the past");
-  assert.equal(await message({}), "No rooms available for these dates");
+  assert.equal(await message({}), "No Suite room available for these dates");
   assert.equal(save.mock.callCount(), 0);
 });
 
 test("a booking is withdrawn when someone else took the last room at the same moment", async () => {
   mock.method(Booking.prototype, "save", async () => {});
   const withdraw = mock.method(Booking.prototype, "deleteOne", (async () => {}) as any);
-  const counts = [0, 2, 1]; // free, two bookings after saving, then the other guest has it
-  mock.method(Hotel, "findById", (async () => ({ roomCount: 1, hasRoomType: () => true, countBookings: async () => counts.shift() })) as any);
+  const free = [1, -1, 0]; // free, overbooked after saving, then the other guest has it
+  mock.method(Hotel, "findById", (async () => ({ hasRoomType: () => true, freeRooms: async () => free.shift() })) as any);
 
   assert.equal((await call("POST", "/bookings", validBooking)).status, 409);
   assert.equal(withdraw.mock.callCount(), 1);
@@ -148,13 +148,14 @@ test("admin input is validated", async () => {
   const save = mock.method(Hotel.prototype, "save", async () => {});
   const hotel = { name: "H", address: "A", zip: "1", city: "C", state: "S", rate: "120", roomCount: "3" };
 
-  const room = { type: "Suite", price: "200" };
+  const room = { type: "Suite", price: "200", count: "2" };
 
-  for (const bad of [{ rate: -5 }, { roomCount: 1.5 }, { name: " " }, { reviews: [] }, { roomTypes: [room, room] }]) {
+  for (const bad of [{ rate: -5 }, { roomCount: 1.5 }, { name: " " }, { reviews: [] }, { roomCount: undefined }, { roomTypes: [room, room] }, { roomTypes: [{ ...room, count: 0 }] }]) {
     assert.equal((await call("POST", "/admin/hotels", { ...hotel, ...bad })).status, 400);
   }
   assert.equal(save.mock.callCount(), 0);
-  assert.equal((await call("POST", "/admin/hotels", { ...hotel, roomTypes: [room] })).status, 201);
+  const added = await call("POST", "/admin/hotels", { ...hotel, roomTypes: [room, { ...room, type: "Queen" }] });
+  assert.deepEqual([added.status, added.body.roomCount], [201, 4]); // the sum, not the 3 that was sent
 
   for (const bad of [{}, { status: "lost" }, { user: "someone-else" }]) {
     assert.equal((await call("PUT", "/admin/bookings/b1", bad)).status, 400);
@@ -163,12 +164,12 @@ test("admin input is validated", async () => {
 
 test("an admin cannot overbook a hotel by moving or restoring a booking", async () => {
   signedInAs(admin);
-  let count = 2;
+  let free = -1;
   let booking: any;
   const stored = (status: string) => (booking = new Booking({ ...validBooking, user: "b".repeat(24), status }));
   mock.method(Booking, "findById", (async () => booking) as any);
   mock.method(Booking.prototype, "save", async () => {});
-  const findHotel = mock.method(Hotel, "findById", (async () => ({ roomCount: 1, hasRoomType: () => true, countBookings: async () => count })) as any);
+  const findHotel = mock.method(Hotel, "findById", (async () => ({ hasRoomType: () => true, freeRooms: async () => free })) as any);
   const edit = async (body: object) => (await call("PUT", "/admin/bookings/b1", body)).status;
 
   stored("cancelled");
@@ -179,7 +180,7 @@ test("an admin cannot overbook a hotel by moving or restoring a booking", async 
   assert.equal(await edit({ checkOutDate: day(9) }), 409);
   assert.equal(booking.checkOutDate.toISOString().slice(0, 10), day(7));
 
-  count = 1;
+  free = 0;
   assert.equal(await edit({ checkOutDate: day(9) }), 200);
 
   // Changes that need no extra room are not checked
@@ -239,8 +240,11 @@ test("searching by dates leaves out full hotels", async () => {
   for (const step of ["select", "sort", "skip", "limit"]) query[step] = () => query;
   const find = mock.method(Hotel, "find", (() => query) as any);
   mock.method(Hotel, "countDocuments", (async () => 0) as any);
-  let booked: object[] = [{ _id: "h1", count: 2 }];
-  mock.method(Booking, "aggregate", (async () => booked) as any);
+  const hotel = new Hotel({ roomCount: 3, roomTypes: [{ type: "Queen", price: 1, count: 2 }, { type: "Suite", price: 1, count: 1 }] });
+  let types = ["Queen", "Queen", "Suite"];
+  mock.method(Booking, "aggregate", (async () => [{ _id: hotel._id, types }]) as any);
+  find.mock.mockImplementation(((filter: any) => (filter._id?.$in ? { select: async () => [hotel] } : query)) as any);
+  const lastFilter = () => find.mock.calls.at(-1)!.arguments[0] as any;
   const search = async (params: Record<string, string>) => call("GET", "/hotels/search?" + new URLSearchParams(params));
   const message = async (params: Record<string, string>) => (await search(params)).body.message;
 
@@ -254,12 +258,11 @@ test("searching by dates leaves out full hotels", async () => {
 
   const dates = { checkInDate: day(5), checkOutDate: day(7) };
   assert.equal((await search(dates)).status, 200);
-  assert.deepEqual(find.mock.calls[0].arguments[0], { $nor: [{ _id: "h1", roomCount: { $lte: 2 } }] });
-  booked = [];
+  assert.deepEqual(lastFilter()._id.$nin, [hotel._id]);
+  types = ["Queen", "Queen"]; // the Suite is still free
   await search({ ...dates, query: "inn" });
-  const filter = find.mock.calls[1].arguments[0] as any;
-  assert.deepEqual(Object.keys(filter), ["name"]);
-  assert.ok(filter.name.test("Harbor Inn"));
+  assert.deepEqual(lastFilter()._id.$nin, []);
+  assert.ok(lastFilter().name.test("Harbor Inn"));
 });
 
 test("bookings only accept room types that the hotel has", async () => {
@@ -276,6 +279,46 @@ test("bookings only accept room types that the hotel has", async () => {
   mock.method(Booking, "findById", (async () => new Booking({ ...validBooking, status: "cancelled" })) as any);
   assert.deepEqual(await call("PUT", "/admin/bookings/b1", { roomType: "Penthouse" }), refused);
   assert.equal(save.mock.callCount(), 0);
+});
+
+test("rooms are counted per type, and hotels without counts share the total", async () => {
+  let booked: string[] = [];
+  mock.method(Booking, "find", (() => ({ select: async () => booked.map(roomType => ({ roomType })) })) as any);
+  const free = (hotel: any, type: string) => hotel.freeRooms(type, new Date(), new Date());
+  const hotel = new Hotel({ roomCount: 3, roomTypes: [{ type: "Queen", price: 1, count: 2 }, { type: "Suite", price: 1, count: 1 }] });
+  const old = new Hotel({ roomCount: 3, roomTypes: [{ type: "Queen", price: 1 }, { type: "Suite", price: 1 }] });
+
+  booked = ["Suite"];
+  assert.deepEqual([await free(hotel, "Suite"), await free(hotel, "Queen")], [0, 2]);
+  assert.deepEqual([await free(old, "Suite"), await free(old, "Queen")], [2, 2]);
+  assert.equal(await free(new Hotel({ roomCount: 3 }), "Standard"), 2);
+  assert.ok((await free(hotel, "Penthouse")) <= 0);
+});
+
+test("editing a hotel keeps the rooms that are booked", async () => {
+  const stay = (roomType: string, from: number, to: number) => ({ roomType, checkInDate: new Date(day(from)), checkOutDate: new Date(day(to)) });
+  // Two Queen rooms on the same night, and a third stay that starts when the first ends
+  mock.method(Booking, "find", (async () => [stay("Queen", 5, 8), stay("Queen", 6, 9), stay("Queen", 8, 10), stay("Suite", 5, 6)]) as any);
+  const fields = { name: "H", address: "A", zip: "1", city: "C", state: "S", rate: 1 };
+  const types = (queen: number, suite: number) => [{ type: "Queen", price: 1, count: queen }, { type: "Suite", price: 1, count: suite }];
+  const before = new Hotel({ ...fields, roomCount: 5, roomTypes: types(3, 2) });
+  mock.method(Hotel, "findById", (async () => before) as any);
+  const update = mock.method(Hotel, "findByIdAndUpdate", (async (_id: string, value: object) => new Hotel(value)) as any);
+  const edit = async (roomTypes: object[]) => call("PUT", "/admin/hotels/h1", { ...fields, name: "New", roomTypes });
+
+  assert.equal((await edit(types(2, 1))).status, 403);
+  signedInAs(admin);
+  assert.equal((await edit([{ type: "Queen", price: 1 }])).status, 400);
+  assert.equal(update.mock.callCount(), 0);
+
+  assert.equal((await edit(types(2, 1))).status, 200);
+  assert.equal(update.mock.callCount(), 1);
+
+  const few = await edit(types(1, 1));
+  assert.deepEqual([few.status, few.body.message], [409, '2 "Queen" rooms are booked for the same night, so there cannot be only 1']);
+  const undo = update.mock.calls.at(-1)!.arguments[1] as any;
+  assert.deepEqual([undo.name, undo.roomCount, undo.roomTypes.length], ["H", 5, 2]);
+  assert.match((await edit([types(3, 1)[0]])).body.message, /"Suite" has current or upcoming bookings/);
 });
 
 test("only admins can change admin rights, and never their own", async () => {

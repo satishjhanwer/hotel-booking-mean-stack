@@ -14,7 +14,8 @@ import { CommonModule } from "@angular/common";
     imports: [FormsModule, ReactiveFormsModule, CommonModule]
 })
 export class AdminComponent implements OnInit {
-  addHotel = false;
+  hotelFormOpen = false;
+  editingHotel: any = null; // null while adding a new hotel
   users: any[] = [];
   hotels: any[] = [];
   bookings: any[] = [];
@@ -59,13 +60,37 @@ export class AdminComponent implements OnInit {
     return this.hotelForm.get("roomTypes") as FormArray;
   }
 
-  addRoomType(): void {
+  addRoomType(room: any = {}): void {
     this.roomTypes.push(
       this.fb.group({
-        type: ["", Validators.required],
-        price: ["", [Validators.required, Validators.pattern(/^[1-9][0-9]*$/)]],
+        type: [room.type ?? "", Validators.required],
+        price: [room.price ?? "", [Validators.required, Validators.pattern(/^[1-9][0-9]*$/)]],
+        count: [room.count ?? "", [Validators.required, Validators.pattern(/^[1-9][0-9]*$/)]],
       })
     );
+    this.hotelForm.get("roomCount")!.disable(); // the total then comes from the room types
+  }
+
+  removeRoomType(index: number): void {
+    this.roomTypes.removeAt(index);
+    if (!this.roomTypes.length) {
+      this.hotelForm.get("roomCount")!.enable();
+    }
+  }
+
+  openHotelForm(hotel: any = null): void {
+    this.roomTypes.clear();
+    this.hotelForm.reset();
+    this.hotelForm.get("roomCount")!.enable();
+    if (hotel) {
+      const { name, address, zip, city, state, rate, roomCount } = hotel;
+      this.hotelForm.patchValue({ name, address, zip, city, state, rate, roomCount });
+      hotel.roomTypes.forEach((room: any) => this.addRoomType(room));
+    }
+    this.editingHotel = hotel;
+    this.hotelFormOpen = true;
+    this.cdr.detectChanges();
+    document.getElementById("hotelName")?.focus(); // also scrolls to the form
   }
 
   ngOnInit(): void {
@@ -169,16 +194,19 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  createHotel(): void {
+  saveHotel(): void {
     if (this.hotelForm.valid) {
-      this.hotelService.addHotel(this.hotelForm.value).subscribe({
+      const save = this.editingHotel
+        ? this.hotelService.updateHotel(this.editingHotel._id, this.hotelForm.value)
+        : this.hotelService.addHotel(this.hotelForm.value);
+      save.subscribe({
         next: () => {
-          this.addHotel = false;
-          this.hotelForm.reset();
-          this.roomTypes.clear();
+          this.hotelFormOpen = false;
+          this.snackbar.showMessage("Hotel saved.");
           this.getHotels();
+          this.getBookings(); // they show the hotel's name and room types
         },
-        error: error => this.snackbar.showMessage(error.error?.message ?? "Could not add the hotel."),
+        error: error => this.snackbar.showMessage(error.error?.message ?? "Could not save the hotel."),
       });
     } else {
       this.hotelForm.markAllAsTouched();
