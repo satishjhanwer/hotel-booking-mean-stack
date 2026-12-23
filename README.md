@@ -38,7 +38,7 @@ Install a supported Node.js version, Yarn 4.19.0, and a running MongoDB instance
    yarn seed
    ```
 
-   The seed command adds four sample hotels and two local accounts. It is safe to run again: existing records with the seed identifiers are left unchanged. Default logins are `admin@hotelbooking.com` / `HotelAdmin123!` and `guest@hotelbooking.com` / `Guest123!`. You can override them with `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_GUEST_EMAIL`, and `SEED_GUEST_PASSWORD` in the backend environment.
+   The seed command adds six sample hotels, three local accounts, and five sample bookings. It is safe to run again: existing hotels and accounts are left unchanged, and the sample bookings are reset with dates relative to today. Default logins are `admin@hotelbooking.com` / `HotelAdmin123!`, and `guest@hotelbooking.com` and `guest2@hotelbooking.com`, both with `Guest123!`. You can override them with `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_GUEST_EMAIL`, and `SEED_GUEST_PASSWORD` in the backend environment.
 
 4. Start both applications from the repository root:
 
@@ -55,7 +55,7 @@ Run these from the repository root:
 | Command | Purpose |
 | --- | --- |
 | `yarn start` | Start the backend and frontend together |
-| `yarn seed` | Add sample hotels and local accounts to MongoDB |
+| `yarn seed` | Add sample hotels, accounts, and bookings to MongoDB, and reset the sample bookings |
 | `yarn workspace backend dev` | Start only the backend in development mode |
 | `yarn workspace backend build` | Compile the backend TypeScript |
 | `yarn workspace backend test` | Run the backend tests (no database needed) |

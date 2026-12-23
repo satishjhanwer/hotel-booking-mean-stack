@@ -1,0 +1,49 @@
+<div class="flex min-h-screen flex-col items-center justify-start bg-gray-100 px-4 pb-10 pt-24">
+  <h2 class="text-3xl font-bold mb-6">My Account</h2>
+
+  <form [formGroup]="profileForm" (ngSubmit)="saveProfile()"
+    class="mb-6 w-full max-w-md rounded bg-white px-6 py-6 shadow-md sm:px-8">
+    <h3 class="text-xl font-bold mb-4">Profile</h3>
+    <p class="mb-4 text-sm"><strong>Email:</strong> {{ email }}</p>
+    <div class="mb-4">
+      <label for="firstName" class="block text-sm font-bold mb-2">First Name:</label>
+      <input type="text" id="firstName" formControlName="firstName" required autocomplete="given-name"
+        class="border border-gray-300 p-2 w-full rounded" />
+      <small *ngIf="profileForm.get('firstName')?.invalid && profileForm.get('firstName')?.dirty"
+        class="text-red-500 font-semibold">First name is required.</small>
+    </div>
+    <div class="mb-4">
+      <label for="lastName" class="block text-sm font-bold mb-2">Last Name:</label>
+      <input type="text" id="lastName" formControlName="lastName" required autocomplete="family-name"
+        class="border border-gray-300 p-2 w-full rounded" />
+      <small *ngIf="profileForm.get('lastName')?.invalid && profileForm.get('lastName')?.dirty"
+        class="text-red-500 font-semibold">Last name is required.</small>
+    </div>
+    <button type="submit" [disabled]="profileForm.invalid">Save Profile</button>
+  </form>
+
+  <form [formGroup]="passwordForm" (ngSubmit)="changePassword()"
+    class="w-full max-w-md rounded bg-white px-6 py-6 shadow-md sm:px-8">
+    <h3 class="text-xl font-bold mb-4">Change Password</h3>
+    <div class="mb-4">
+      <label for="currentPassword" class="block text-sm font-bold mb-2">Current Password:</label>
+      <input type="password" id="currentPassword" formControlName="currentPassword" required
+        autocomplete="current-password" class="border border-gray-300 p-2 w-full rounded" />
+    </div>
+    <div class="mb-4">
+      <label for="newPassword" class="block text-sm font-bold mb-2">New Password:</label>
+      <input type="password" id="newPassword" formControlName="newPassword" required autocomplete="new-password"
+        class="border border-gray-300 p-2 w-full rounded" />
+      <small *ngIf="passwordForm.get('newPassword')?.errors?.['minlength']"
+        class="text-red-500 font-semibold">Password must be at least 6 characters.</small>
+    </div>
+    <div class="mb-4">
+      <label for="confirmPassword" class="block text-sm font-bold mb-2">Confirm New Password:</label>
+      <input type="password" id="confirmPassword" formControlName="confirmPassword" required
+        autocomplete="new-password" class="border border-gray-300 p-2 w-full rounded" />
+      <small *ngIf="passwordForm.errors?.['mismatch'] && passwordForm.get('confirmPassword')?.dirty"
+        class="text-red-500 font-semibold">Passwords do not match.</small>
+    </div>
+    <button type="submit" [disabled]="passwordForm.invalid">Change Password</button>
+  </form>
+</div>

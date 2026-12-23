@@ -3,14 +3,20 @@
     "target": "ESNext",
     "module": "ESNext",
     "strict": true,
-    "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "outDir": "../../dist/backend",
     "rootDir": ".",
     "moduleResolution": "bundler",
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["./*.ts", "@types/**/*.d.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "./*.ts",
+    "@types/**/*.d.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }
