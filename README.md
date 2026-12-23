@@ -6,7 +6,7 @@ A full-stack hotel booking app with an Angular client and an Express API backed 
 
 - Angular 22.3, Angular Material 22.3, and Tailwind CSS 4.3
 - TypeScript 6.0
-- Node.js 24.15.0+ or 26+
+- Node.js 26+
 - Express 5.3 and Mongoose 9.13
 - MongoDB 8
 - Yarn 4.19.0 workspaces
