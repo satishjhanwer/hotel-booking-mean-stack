@@ -34,7 +34,7 @@ export class RegisterComponent {
       },
       error: error => {
         console.error("Registration failed", error);
-        this.snackbar.showMessage("Registration failed; please try again.");
+        this.snackbar.showMessage(error.error?.message ?? "Registration failed. Please try again.");
       },
     });
   }

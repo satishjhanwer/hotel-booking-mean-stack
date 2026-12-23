@@ -119,8 +119,7 @@
             <div
               *ngIf="paymentForm.get('creditCard')?.invalid && (paymentForm.get('creditCard')?.touched || paymentForm.get('creditCard')?.dirty)"
               class="mt-2">
-              <small *ngIf="paymentForm.get('creditCard')?.errors?.['required']"
-                class="text-red-500 font-semibold">Credit card must be 15-19 digits.</small>
+              <small class="text-red-500 font-semibold">Credit card must be 15-19 digits, without spaces.</small>
             </div>
           </div>
           <!-- CVV -->
@@ -131,8 +130,7 @@
             <div
               *ngIf="paymentForm.get('securityCode')?.invalid && (paymentForm.get('securityCode')?.touched || paymentForm.get('securityCode')?.dirty)"
               class="mt-2">
-              <small *ngIf="paymentForm.get('securityCode')?.errors?.['required']"
-                class="text-red-500 font-semibold">CVV must be 3-4 digits.</small>
+              <small class="text-red-500 font-semibold">CVV must be 3-4 digits.</small>
             </div>
           </div>
           <!-- Expiry Date -->

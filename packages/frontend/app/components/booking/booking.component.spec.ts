@@ -110,12 +110,17 @@ describe('BookingComponent', () => {
   it('should refuse invalid card details', () => {
     open();
     const isValid = (card: object) => {
-      component.paymentForm.patchValue({ ...valid, ...card });
+      component.paymentForm.markAllAsTouched();
+      fill({ ...valid, ...card });
       return component.paymentForm.valid;
     };
     expect(isValid({ creditCard: '4111' })).toBeFalse();
+    expect(text()).toContain('Credit card must be 15-19 digits');
     expect(isValid({ creditCard: '4111-1111-1111-1111' })).toBeFalse();
     expect(isValid({ securityCode: '12' })).toBeFalse();
+    expect(text()).toContain('CVV must be 3-4 digits');
+    expect(isValid({ securityCode: '1234' })).toBeTrue();
+    expect(text()).not.toContain('CVV must be');
     expect(isValid({})).toBeTrue();
   });
 

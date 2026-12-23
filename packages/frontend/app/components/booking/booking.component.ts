@@ -54,7 +54,7 @@ export class BookingComponent implements OnInit {
       creditCardName: ["", Validators.required],
       expiryYear: [this.currentYear, Validators.required],
       expiryMonth: [this.months[this.currentMonth - 1],Validators.required],
-      securityCode: ["", [Validators.required, Validators.pattern(/^\d{3}$/)]],
+      securityCode: ["", [Validators.required, Validators.pattern(/^\d{3,4}$/)]],
       creditCard: ["", [Validators.required, Validators.pattern(/^[0-9]+$/), Validators.minLength(15), Validators.maxLength(19)]],
     }, { validators: form => this.validateDates(form) });
   }

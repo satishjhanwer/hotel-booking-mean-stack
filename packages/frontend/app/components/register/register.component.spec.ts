@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { SnackbarService } from '../../services/snackbar.service';
 
 import { RegisterComponent } from './register.component';
 
@@ -23,6 +24,15 @@ describe('RegisterComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should show why registration failed', () => {
+    const message = spyOn(TestBed.inject(SnackbarService), 'showMessage');
+    spyOn(console, 'error');
+    spyOn(TestBed.inject(AuthService), 'register').and.returnValue(throwError(() => ({ error: { message: 'Email already exists' } })));
+    component.registerForm.setValue({ firstName: 'Ann', lastName: 'Lee', email: 'a@example.com', password: 'secret1' });
+    component.register();
+    expect(message).toHaveBeenCalledOnceWith('Email already exists');
   });
 
   it('should register valid details only, then open the login page', () => {
