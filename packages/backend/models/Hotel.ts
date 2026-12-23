@@ -24,7 +24,7 @@ interface IHotel extends Document {
   roomTypes: IRoomType[];
   reviews: IReview[];
   addReview(userId: mongoose.Types.ObjectId, rating: number, comment?: string): Promise<void>;
-  checkAvailability(checkInDate: Date, checkOutDate: Date): Promise<boolean>;
+  countBookings(checkInDate: Date, checkOutDate: Date): Promise<number>;
   bookHotel(): Promise<IHotel>;
   cancelHotel(): Promise<IHotel>;
 }
@@ -58,14 +58,14 @@ hotelSchema.methods.addReview = async function (userId: mongoose.Types.ObjectId,
   await this.save();
 };
 
-hotelSchema.methods.checkAvailability = async function (checkInDate: Date, checkOutDate: Date): Promise<boolean> {
-  const bookings = await Booking.find({
+// Active bookings that overlap these dates
+hotelSchema.methods.countBookings = function (checkInDate: Date, checkOutDate: Date): Promise<number> {
+  return Booking.countDocuments({
     hotel: this._id,
     status: { $ne: "cancelled" },
     checkInDate: { $lt: checkOutDate },
     checkOutDate: { $gt: checkInDate },
-  });
-  return this.roomCount - bookings.length > 0;
+  }).exec();
 };
 
 hotelSchema.methods.bookHotel = async function (): Promise<IHotel> {

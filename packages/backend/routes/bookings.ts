@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { Router, Request, Response, NextFunction } from "express";
 import Joi from "joi";
 import Booking from "../models/Booking";
@@ -46,14 +47,21 @@ router.post("/", authMiddleware, async (req: Request, res: Response, next: NextF
 
     const hotel = await Hotel.findById(value.hotel);
     if (!hotel) return next(new HttpError(404, "Hotel not found"));
-    // shortcut: two simultaneous requests can both take the last room, use a transaction if that matters
-    if (!(await hotel.checkAvailability(value.checkInDate, value.checkOutDate))) {
-      return next(new HttpError(409, "No rooms available for these dates"));
+    // Simultaneous requests can all see the last room as free. So count again after saving, and withdraw
+    // the booking if there are now too many. The random wait lets one of the competing requests win.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if ((await hotel.countBookings(value.checkInDate, value.checkOutDate)) >= hotel.roomCount) {
+        return next(new HttpError(409, "No rooms available for these dates"));
+      }
+      const booking = new Booking({ ...value, user: req.user.id });
+      await booking.save();
+      if ((await hotel.countBookings(value.checkInDate, value.checkOutDate)) <= hotel.roomCount) {
+        return res.status(201).json(booking);
+      }
+      await booking.deleteOne();
+      await setTimeout(Math.random() * 200);
     }
-
-    const booking = new Booking({ ...value, user: req.user.id });
-    await booking.save();
-    res.status(201).json(booking);
+    next(new HttpError(409, "Several people are booking this hotel right now. Please try again."));
   } catch (error) {
     next(error);
   }

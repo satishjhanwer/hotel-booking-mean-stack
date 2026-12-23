@@ -80,7 +80,7 @@ const validBooking = { hotel: "a".repeat(24), roomType: "Suite", checkInDate: da
 
 test("creating a booking ignores status, payment and card fields", async () => {
   mock.method(Booking.prototype, "save", async () => {});
-  mock.method(Hotel, "findById", (async () => ({ checkAvailability: async () => true })) as any);
+  mock.method(Hotel, "findById", (async () => ({ roomCount: 1, countBookings: async () => 0 })) as any);
   const { status, body } = await call("POST", "/bookings", {
     ...validBooking,
     status: "confirmed",
@@ -95,13 +95,23 @@ test("creating a booking ignores status, payment and card fields", async () => {
 
 test("bookings with bad dates or no free room are refused", async () => {
   const save = mock.method(Booking.prototype, "save", async () => {});
-  mock.method(Hotel, "findById", (async () => ({ checkAvailability: async () => false })) as any);
+  mock.method(Hotel, "findById", (async () => ({ roomCount: 1, countBookings: async () => 1 })) as any);
   const message = async (dates: object) => (await call("POST", "/bookings", { ...validBooking, ...dates })).body.message;
 
   assert.equal(await message({ checkOutDate: day(5) }), "Check-out must be after check-in");
   assert.equal(await message({ checkInDate: day(-3) }), "Check-in cannot be in the past");
   assert.equal(await message({}), "No rooms available for these dates");
   assert.equal(save.mock.callCount(), 0);
+});
+
+test("a booking is withdrawn when someone else took the last room at the same moment", async () => {
+  mock.method(Booking.prototype, "save", async () => {});
+  const withdraw = mock.method(Booking.prototype, "deleteOne", (async () => {}) as any);
+  const counts = [0, 2, 1]; // free, two bookings after saving, then the other guest has it
+  mock.method(Hotel, "findById", (async () => ({ roomCount: 1, countBookings: async () => counts.shift() })) as any);
+
+  assert.equal((await call("POST", "/bookings", validBooking)).status, 409);
+  assert.equal(withdraw.mock.callCount(), 1);
 });
 
 test("booking status is admin only and payments need a login", async () => {
