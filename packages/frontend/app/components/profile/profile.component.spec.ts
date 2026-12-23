@@ -1,7 +1,12 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { BookingService } from '../../services/booking.service';
+import { HotelService } from '../../services/hotel.service';
+import { SnackbarService } from '../../services/snackbar.service';
 import { ProfileComponent } from './profile.component';
 
 describe('ProfileComponent', () => {
@@ -10,7 +15,8 @@ describe('ProfileComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ProfileComponent]
+      imports: [ProfileComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     })
     .compileComponents();
 
@@ -21,6 +27,51 @@ describe('ProfileComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should search by trimmed name, and list all hotels for an empty search', () => {
+    const service = TestBed.inject(HotelService);
+    const search = spyOn(service, 'searchHotels').and.returnValue(of([{ id: 'h1', name: 'Harborview' }]));
+    const all = spyOn(service, 'getHotels').and.returnValue(of([{ name: 'Harborview' }, { name: 'Lakeside' }]));
+
+    component.term.setValue('  harbor ');
+    component.searchHotels();
+    expect(search).toHaveBeenCalledOnceWith('harbor', 1, 10);
+    expect(fixture.nativeElement.textContent).toContain('Harborview');
+    expect(fixture.nativeElement.textContent).not.toContain('Lakeside');
+
+    component.term.setValue('   ');
+    component.searchHotels();
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Lakeside');
+  });
+
+  it('should offer Pay Now and Cancel Booking only where they apply', () => {
+    const booking = { _id: 'b1', status: 'pending', checkOutDate: '2999-01-01', hotel: null };
+    spyOn(TestBed.inject(BookingService), 'getAllBookings').and.returnValue(
+      of([booking, { ...booking, status: 'confirmed' }, { ...booking, status: 'cancelled' }, { ...booking, status: 'confirmed', checkOutDate: '2000-01-01' }])
+    );
+    component.getBookings();
+    const table = fixture.nativeElement.querySelectorAll('tbody')[1];
+    const actions = [...table.querySelectorAll('tr')].map((row: any) => [...row.querySelectorAll('a')].map((a: any) => a.textContent));
+    expect(actions).toEqual([['Pay Now', 'Cancel Booking'], ['Cancel Booking'], [], []]);
+  });
+
+  it('should pay a pending booking, and show why a payment failed', () => {
+    const service = TestBed.inject(BookingService);
+    const message = spyOn(TestBed.inject(SnackbarService), 'showMessage');
+    const reload = spyOn(service, 'getAllBookings').and.returnValue(of([]));
+    const pay = spyOn(service, 'payBooking').and.returnValue(of({}));
+    component.payBooking('b1');
+    expect(pay).toHaveBeenCalledOnceWith('b1');
+    expect(message).toHaveBeenCalledWith('Payment successful!');
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    pay.and.returnValue(throwError(() => ({ error: { message: 'Booking not found' } })));
+    component.payBooking('b1');
+    expect(message).toHaveBeenCalledWith('Booking not found');
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('should cancel a booking only after confirmation', () => {
