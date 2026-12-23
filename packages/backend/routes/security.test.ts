@@ -159,6 +159,35 @@ test("admin input is validated", async () => {
   }
 });
 
+test("an admin cannot overbook a hotel by moving or restoring a booking", async () => {
+  signedInAs(admin);
+  let count = 2;
+  let booking: any;
+  const stored = (status: string) => (booking = new Booking({ ...validBooking, user: "b".repeat(24), status }));
+  mock.method(Booking, "findById", (async () => booking) as any);
+  mock.method(Booking.prototype, "save", async () => {});
+  const findHotel = mock.method(Hotel, "findById", (async () => ({ roomCount: 1, countBookings: async () => count })) as any);
+  const edit = async (body: object) => (await call("PUT", "/admin/bookings/b1", body)).status;
+
+  stored("cancelled");
+  assert.equal(await edit({ status: "confirmed" }), 409);
+  assert.equal(booking.status, "cancelled");
+
+  stored("confirmed").$__reset(); // as if loaded from the database, with nothing modified
+  assert.equal(await edit({ checkOutDate: day(9) }), 409);
+  assert.equal(booking.checkOutDate.toISOString().slice(0, 10), day(7));
+
+  count = 1;
+  assert.equal(await edit({ checkOutDate: day(9) }), 200);
+
+  // Changes that need no extra room are not checked
+  const checks = findHotel.mock.callCount();
+  stored("pending").$__reset();
+  assert.equal(await edit({ status: "confirmed" }), 200);
+  assert.equal(await edit({ status: "cancelled", checkOutDate: day(9) }), 200);
+  assert.equal(findHotel.mock.callCount(), checks);
+});
+
 test("hotels with active bookings and the admin's own account cannot be deleted", async () => {
   signedInAs(admin);
   const removeHotel = mock.method(Hotel, "findByIdAndDelete", (async () => ({})) as any);

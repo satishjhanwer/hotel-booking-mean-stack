@@ -112,11 +112,24 @@ router.put("/bookings/:id", authMiddleware, adminMiddleware, async (req: Request
     if (!booking) {
       return next(new HttpError(404, "Booking not found"));
     }
+    const before = booking.toObject();
     booking.set(value);
     if (booking.checkOutDate <= booking.checkInDate) {
       return next(new HttpError(400, "Check-out must be after check-in"));
     }
+    const needsRoom =
+      booking.status !== "cancelled" &&
+      (before.status === "cancelled" || booking.isModified("checkInDate") || booking.isModified("checkOutDate"));
+    const hotel = needsRoom ? await Hotel.findById(booking.hotel) : null;
+    if (needsRoom && !hotel) return next(new HttpError(409, "This hotel is no longer listed"));
+
     await booking.save();
+    // Counted after saving, so a guest booking at the same moment cannot slip in between
+    if (hotel && (await hotel.countBookings(booking.checkInDate, booking.checkOutDate)) > hotel.roomCount) {
+      booking.set(before);
+      await booking.save();
+      return next(new HttpError(409, "No rooms available for these dates"));
+    }
     res.json(booking);
   } catch (error) {
     next(error);

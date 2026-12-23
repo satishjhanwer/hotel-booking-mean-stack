@@ -48,6 +48,7 @@ The reset link holds a JWT that is valid for 1 hour and signed with a separate k
 
 - `Hotel.countBookings` counts the overlapping bookings that are not cancelled, and the result is compared with `roomCount`.
 - Simultaneous requests can all see the last room as free, so the bookings are counted again after saving. If there are too many, the booking is withdrawn and tried again after a short random wait, up to 5 times. This avoids transactions, which need a MongoDB replica set.
+- An admin changing the dates or restoring a cancelled booking is also counted after saving. If there are too many, the change is undone and refused with 409.
 - The client creates the booking first and then pays for it. If payment fails, the booking stays `pending`.
 - A guest cancelling deletes the booking. An admin cancelling sets its status to `cancelled`.
 - The total (room type price x nights) is worked out in the client and is not stored.
