@@ -2,24 +2,17 @@ import { Routes } from "@angular/router";
 
 import { AdminGuard } from "./guards/admin.guard";
 import { HomeComponent } from "./components/home/home.component";
-import { LoginComponent } from "./components/login/login.component";
-import { AdminComponent } from "./components/admin/admin.component";
-import { AccountComponent } from "./components/account/account.component";
-import { ProfileComponent } from "./components/profile/profile.component";
-import { RegisterComponent } from "./components/register/register.component";
-import { BookingComponent } from "./components/booking/booking.component";
-import { PasswordResetComponent } from "./components/password-reset/password-reset.component";
 import { AuthGuard } from "./guards/auth.guard";
-import { NotFoundComponent } from "./components/not-found/not-found.component";
 
+// Every page but the first loads its code when it is opened, which keeps the initial bundle small
 export const routes: Routes = [
   { path: "", component: HomeComponent },
-  { path: "login", component: LoginComponent },
-  { path: "register", component: RegisterComponent },
-  { path: "reset-password", component: PasswordResetComponent },
-  { path: "admin", component: AdminComponent, canActivate: [AdminGuard] },
-  { path: "profile", component: ProfileComponent, canActivate: [AuthGuard] },
-  { path: "account", component: AccountComponent, canActivate: [AuthGuard] },
-  { path: "book-hotel/:id", component: BookingComponent, canActivate: [AuthGuard] },
-  { path: "**", component: NotFoundComponent },
+  { path: "login", loadComponent: () => import("./components/login/login.component").then(m => m.LoginComponent) },
+  { path: "register", loadComponent: () => import("./components/register/register.component").then(m => m.RegisterComponent) },
+  { path: "reset-password", loadComponent: () => import("./components/password-reset/password-reset.component").then(m => m.PasswordResetComponent) },
+  { path: "admin", loadComponent: () => import("./components/admin/admin.component").then(m => m.AdminComponent), canActivate: [AdminGuard] },
+  { path: "profile", loadComponent: () => import("./components/profile/profile.component").then(m => m.ProfileComponent), canActivate: [AuthGuard] },
+  { path: "account", loadComponent: () => import("./components/account/account.component").then(m => m.AccountComponent), canActivate: [AuthGuard] },
+  { path: "book-hotel/:id", loadComponent: () => import("./components/booking/booking.component").then(m => m.BookingComponent), canActivate: [AuthGuard] },
+  { path: "**", loadComponent: () => import("./components/not-found/not-found.component").then(m => m.NotFoundComponent) },
 ];

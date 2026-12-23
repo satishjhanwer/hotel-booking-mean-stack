@@ -1,6 +1,5 @@
 import { CommonModule } from "@angular/common";
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from "@angular/core";
-import { FormsModule } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { SessionService } from "../../services/session.service";
 import { AuthService } from "../../services/auth.service";
@@ -9,7 +8,7 @@ import { SnackbarService } from "../../services/snackbar.service";
 @Component({
     selector: "app-navigation",
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
-    imports: [CommonModule, FormsModule, RouterModule],
+    imports: [CommonModule, RouterModule],
     templateUrl: "./navigation.component.html",
     styleUrl: "./navigation.component.scss"
 })
